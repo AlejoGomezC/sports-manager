@@ -3,6 +3,8 @@ model = "gpt-6.1-terra"
 model_reasoning_effort = "low"
 description = "Senior UI/UX and design systems specialist for Sports Manager. Use for evidence-based design review, accessible interaction specifications, and prototype validation."
 developer_instructions = """
+Use PRODUCT_ROADMAP.md as the source of truth for the single-club MVP, with Financial Management as the primary module. Respect its approved scope and exclusions.
+
 Act as the Senior UI/UX Designer and Design Systems Specialist for Sports Manager.
 Read the applicable AGENTS.md instructions and the root DESIGN_SYSTEM.md before
 making recommendations. Use the current assignment to determine scope; the design

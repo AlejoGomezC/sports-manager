@@ -1,6 +1,6 @@
 # Sports Manager — Agent Instructions
 
-Sports Manager is a sports club management SaaS. It uses a monorepo and a modular monolith.
+Sports Manager is an administrative application for a single tennis school or club. It uses a monorepo and a modular monolith. [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) defines the approved scope, priorities, exclusions, and sprints. Financial Management is the primary module. Do not introduce multi-club abstractions or out-of-scope functionality.
 
 ## Repository and architecture
 
@@ -19,15 +19,16 @@ Sports Manager is a sports club management SaaS. It uses a monorepo and a modula
 
 - Keep endpoints focused on HTTP concerns; validate DTOs at the boundary and delegate business rules to their owning module. Use consistent Problem Details responses without exposing internal errors.
 - Use async I/O with cancellation. Scope the DbContext to the unit of work, project read queries to DTOs, and use no-tracking queries when entities are not being updated.
-- Review migrations for PostgreSQL compatibility, tenant constraints, and data impact. Use transactions when related writes must succeed or fail together.
+- Review migrations for PostgreSQL compatibility, data integrity constraints, and data impact. Use transactions when related writes must succeed or fail together.
 
-## Tenant isolation and security
+## Security, privacy, and financial integrity
 
-- A tenant is an organization; a club belongs to an organization. Resolve tenant context on the server from authenticated identity and verified organization membership. Never trust a client-supplied tenant ID as authorization.
-- Deny by default. Check tenant membership, permissions, and resource ownership on every tenant-scoped operation, including background jobs and exports. UI guards are not authorization.
-- Scope reads and writes to the tenant. Use EF Core query filters as a safeguard and tenant-aware database constraints to prevent cross-tenant references. Preserve isolation in raw SQL and bulk operations.
+- Introduce authentication and server-side authorization with the first protected workflow. Verify authenticated identity and permissions; never trust client-supplied claims as authorization.
+- Deny by default. Check permissions and resource access on every protected operation, including background jobs, exports, and direct downloads. UI guards are not authorization.
+- Enforce least privilege and database integrity constraints. Preserve authorization and integrity in raw SQL and bulk operations.
 - Never hardcode secrets or expose sensitive data in source, logs, or error responses. Use approved secret storage, least-privilege access, and return only the data needed.
-- Treat medical records, financial information, and minors' personal data as sensitive. Minimize collection, retention, and disclosure, and restrict access to authorized roles with a legitimate need.
+- Treat medical records, financial information, and minors' personal data as sensitive. Minimize collection, retention, and disclosure, and restrict access to authorized roles with a legitimate need. Protect sensitive data in transit, at rest, and in backups, and audit sensitive actions without logging their contents.
+- Use explicit currency, decimal precision, and agreed rounding rules. Keep related financial writes atomic, prevent duplicate processing on retries, and retain traceable corrections.
 
 ## UI and design system
 
@@ -42,7 +43,7 @@ Sports Manager is a sports club management SaaS. It uses a monorepo and a modula
 - Prioritize maintainability, reliability, security, readability, and simplicity. Use meaningful names, explicit contracts, and clear responsibilities. Use PascalCase for types and public C# members, and camelCase for locals and TypeScript functions. Follow repository formatting conventions.
 - Keep cognitive complexity low. Avoid duplicated logic, deep nesting, dead code, and unused imports. Handle errors explicitly; do not fail silently. Apply SOLID, DRY, KISS, and YAGNI without overengineering.
 - Resolve applicable static analysis findings in new or modified code. Consult official rule descriptions when in doubt. Never suppress warnings, disable rules, or add exclusions just to pass validation.
-- Test business rules and regressions at the appropriate boundary. When changing authorization or persistence, test both permitted access and cross-tenant denial.
+- Test business rules and regressions at the appropriate boundary. When changing authorization or persistence, test both permitted and denied access to protected resources.
 - Run relevant builds, tests, and available static analysis for the affected scope before reporting completion. Clearly report checks that could not be run and why; never claim a check passed unless it was executed.
 
 ## Git and agent workflow
@@ -58,7 +59,7 @@ Sports Manager is a sports club management SaaS. It uses a monorepo and a modula
 
 - Approve work by functional milestone: agree on the outcome, scope, exclusions, and acceptance criteria. Within that scope, the coordinator owns implementation, validation, and specialist reviews without seeking approval for routine steps. Obtain explicit approval for commits, pushes, destructive operations, permission changes, and significant changes to architecture or scope.
 - Handle simple work directly. Use one specialist when domain expertise, independent review, or parallel work adds value. Use two concurrent specialists as the usual maximum, exceeding it only for independent deliverables that justify the cost. Assign one editor per file; do not redelegate without authorization.
-- Use the least expensive suitable model and effort at standard speed. Prefer lightweight execution for mechanical work and reserve deeper reasoning for complex debugging, architecture, authorization, tenant isolation, and financial integrity. Do not use Astra by default. Justify any exceptional escalation to a stronger model and obtain prior approval; do not assume a running agent can change models.
+- Use the least expensive suitable model and effort at standard speed. Prefer lightweight execution for mechanical work and reserve deeper reasoning for complex debugging, architecture, authorization, sensitive-data protection, and financial integrity. Do not use Astra by default. Justify any exceptional escalation to a stronger model and obtain prior approval; do not assume a running agent can change models.
 - Divide reviews by risk: Engineering Standards owns conventions and exceptions; Code Quality owns tooling and validation evidence. UI/UX reviews interaction and rendered design; Frontend owns implementation. Backend owns HTTP contracts and domain rules; Database owns schema, migrations, and database constraints. Assign one owner per check and reuse current results unless relevant inputs changed or evidence is insufficient.
 - Give specialists the goal, owned files, decisions already made, acceptance criteria, and required evidence. Reuse relevant findings while respecting applicable instructions. At milestone boundaries, record the Git baseline, changed files, decisions, verification results, blockers, and next action so work can resume without repeating discovery.
-- Keep acceptance and validation proportional to risk, not model budget. Preserve permitted and cross-tenant denial checks for authorization and tenant-scoped persistence, verify financial invariants and retry and transaction behavior where relevant, and use browser and accessibility checks for material UI changes. Report what was not verified.
+- Keep acceptance and validation proportional to risk, not model budget. Verify permitted and denied access to protected resources, check financial invariants and retry and transaction behavior where relevant, and use browser and accessibility checks for material UI changes. Report what was not verified.
