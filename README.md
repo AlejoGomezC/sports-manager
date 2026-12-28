@@ -3,6 +3,9 @@
 See the [Design System](DESIGN_SYSTEM.md) for the canonical visual and App Shell
 specification.
 
+See the [Product Roadmap](PRODUCT_ROADMAP.md) for MVP scope, sprint milestones,
+and acceptance criteria.
+
 ## Local PostgreSQL development
 
 Use Docker with Linux containers and the `docker compose` plugin. From the
