@@ -181,7 +181,7 @@ rendered interface.
 | Focus / Off White; / dark surface, respectively               | 5.67:1; 8.20:1           | Validate the ring next to controls    |
 | Status foregrounds / Off White or dark surface                | 6.52:1–9.85:1            | Recalculate if badge fills change     |
 
-### Pending prototype acceptance
+### Follow-up validation for future modules
 
 - Check contrast in both themes across actual adjacencies and default, hover,
   focus, active, selected, and applicable disabled states. Measure composite
@@ -202,6 +202,26 @@ rendered interface.
 - Refine supporting tokens, breakpoint, spacing, and radii from the prototype.
   Record departures from approved direction before treating them as canonical.
 
+## Shared UI foundations
+
+Use the [semantic tokens](apps/web/src/styles/tokens.css) and their [Tailwind
+aliases](apps/web/src/styles.css) instead of hardcoded theme colors. Use shared
+spacing and radii where they express the same role; keep chart geometry and
+one-off layout details local. The shell switches at 56 rem. Keep the mobile
+header and sidebar breakpoints in sync; future content breakpoints should
+follow the usable width of that content, not device names.
+
+| Foundation | Convention |
+| --- | --- |
+| Primary button | Use a native button with a clear verb and neutral `bg-primary` / `text-on-primary`. Reserve Optic Yellow for approved exceptional emphasis, not routine actions. |
+| Secondary button | Use a solid or transparent surface with `border-boundary` where the edge identifies the control. Preserve foreground contrast across hover and active states. |
+| Tertiary and icon buttons | Use a transparent base with a visible neutral hover/active treatment. Provide an accessible name for icon-only controls and use the existing touch-target token for shell-sized controls. Use links for navigation, not action buttons. |
+| Inputs and labels | Prefer native labeled inputs; associate help and error text with the control. Mark invalid state only when applicable and do not rely on color alone. Reuse solid surface, foreground, boundary, control radius, and focus roles. |
+| Focus and unavailable states | Use `focus-visible` with a contrasting `--app-focus` outline; allow enough clearance to avoid clipping or obscuring it. Use native disabled behavior when applicable. An unavailable navigation destination is not a link with a fake target; expose its unavailable state without relying on color. |
+| Page headings and actions | Use one descriptive page `h1` and add only actions that work for that context. Keep headings and actions reflowable. Use the existing title size and line-height tokens; keep display figures confined to significant metrics. |
+| Surfaces and cards | Start with the canvas and solid work surfaces. Use an inset tone for subordinate data, and decorative edges only when they clarify grouping. Reserve glass and its depth for the shell's active navigation surface. |
+| Status | Use `--app-success`, `--app-warning`, `--app-error`, and `--app-info` as foreground roles with clear text. Validate any new badge fill and actual adjacent colors before reuse. |
+
 ## Minimum viable scope and implementation boundary
 
 Use shared primitives for color, type, spacing, radius, and the minimum overlay
@@ -210,10 +230,12 @@ map them into the [Tailwind CSS 4 theme](https://tailwindcss.com/docs/theme)
 instead of scattering raw values. Introduce component-specific tokens only
 where a stable requirement cannot be expressed by shared roles.
 
-Validate the shell and drawer, navigation link, primary and secondary actions,
-a labeled field with help and error text, and a representative table.
-Do not build a separate component library, a full token matrix, business
-screens, or business modules for this foundation. Theme switching and
-persistence mechanics, the final interaction values, and the browser test
-matrix remain implementation considerations. No browser, font binary, or
-performance validation has been completed by this specification.
+The approved shell is the reference implementation for navigation, modal
+drawer focus, responsive layout and theme persistence. Apply the button,
+input and surface conventions when the first real workflow needs them; do
+not add demo controls solely to validate a pattern. Extract a component only
+when actual repetition warrants it. Generic tables, complex modals, chart
+infrastructure, notifications and advanced form abstractions are deferred.
+Full cross-browser and assistive-technology coverage, composite contrast
+across all states, and glass performance on representative hardware remain
+follow-up validation, not claims of conformance.

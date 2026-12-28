@@ -32,7 +32,7 @@ Sports Manager es una aplicación administrativa para **una sola escuela o club 
 | Estado | Evidencia |
 | --- | --- |
 | **Completado: cimientos técnicos** | Angular/Tailwind, ASP.NET Core, EF Core y PostgreSQL local configurados; liveness y readiness separados. El [README](README.md) documenta el arranque y [AGENTS.md](AGENTS.md) las convenciones. |
-| **Parcial: Design System y App Shell** | Diseño canónico documentado. El prototipo local, todavía sin publicar, trae tokens, tema persistente, navegación adaptable y Overview de muestra. Quedan por ajustar la jerarquía a favor de Finanzas y completar la aceptación visual. |
+| **Completado: Design System y App Shell** | El PO aprobó el diseño publicado en `ab91a42`. Incluye tokens, tema persistente, navegación adaptable y Overview ficticio con Finanzas como prioridad. Task 13 consolida las convenciones de la base visual. |
 | **Pendiente: MVP y producción** | No hay entidades de negocio declaradas en el contexto EF Core ni recorridos de autenticación o de los módulos del MVP. No se acredita un despliegue productivo. |
 
 ## Roadmap por hitos
@@ -46,12 +46,13 @@ Desde Sprint 02, cada hito entrega un corte vertical de interfaz, reglas, API y 
 - **Aceptación e hito PO:** reconocer la base tras comprobar arranque y health checks separados.
 - **Done:** fundación versionada y guía disponible; no equivale a seguridad de producto ni despliegue.
 
-### Sprint 01 — Design System & App Shell · parcial
+### Sprint 01 — Design System & App Shell · completado
 
 - **Objetivo y entregables:** shell visual y accesible, con Finanzas como módulo más prominente y Miembros en segundo nivel de prioridad.
 - **Trabajo y dependencias:** sobre Sprint 00, refinar prototipo, navegación y estados de destinos no disponibles; no enlazar pantallas inexistentes.
 - **Aceptación e hito PO:** aprobar jerarquía y recorrido en navegador en escritorio y móvil, temas y teclado.
 - **Done:** refinamiento aceptado; build, lint y formato correctos, foco y reflujo comprobados y limitaciones registradas.
+- **Cierre:** el PO aprobó el diseño en Task 12 y el cierre técnico y visual en Task 13. La [validación ampliada](DESIGN_SYSTEM.md#follow-up-validation-for-future-modules) de accesibilidad y rendimiento no bloquea este cierre y debe retomarse antes del despliegue en producción. El cierre no autoriza el inicio de Sprint 02.
 
 ### Sprint 02 — Members & Authentication
 
@@ -114,5 +115,5 @@ Desde Sprint 02, cada hito entrega un corte vertical de interfaz, reglas, API y 
 - Se adopta la secuencia 00–09. Asistencia, expediente médico/documental y Competiciones dependen del expediente base, no entre sí ni de Finanzas. Se conserva Finanzas primero por prioridad; Overview espera datos e indicadores verificados. Endurecimiento consolida seguridad, no la difiere.
 - El PO aprueba resultado, alcance y criterios por hito. El coordinador implementa y valida de forma autónoma, delega selectivamente y evita repetir comprobaciones vigentes. La aceptación combina demostración en navegador y pruebas automatizadas proporcionales al riesgo.
 - Cada punto de control registra base Git, archivos, decisiones, comandos y resultados, bloqueos y siguiente acción para retomar tras una interrupción de cuota. Commit y push, cambios materiales de alcance y operaciones destructivas requieren autorización explícita.
-- El [Design System](DESIGN_SYSTEM.md) sigue siendo la referencia visual; la prioridad de Finanzas se validará al refinar el shell en Sprint 01.
+- El [Design System](DESIGN_SYSTEM.md) y el App Shell aprobado son la referencia visual; Finanzas conserva la prioridad acordada en Sprint 01.
 - **Decisiones funcionales por sprint:** al comienzo de cada sprint, acordar con el PO las decisiones aplicables sobre campos del expediente, roles y facultades de acudientes, reglas financieras y fórmulas de asistencia, privacidad y custodia de evidencia de firma, estados de inscripción y criterios operativos del piloto.

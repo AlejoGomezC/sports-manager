@@ -11,7 +11,7 @@
   inline-size: fit-content;
   font-size: var(--app-text-page-title);
   font-weight: 650;
-  line-height: 1.04;
+  line-height: var(--app-leading-page-title);
   letter-spacing: -0.065em;
 }
 
