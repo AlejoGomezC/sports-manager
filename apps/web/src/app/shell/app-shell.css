@@ -1,0 +1,109 @@
+.shell-frame {
+  min-block-size: 100dvb;
+  padding: var(--app-shell-inset);
+}
+
+.desktop-navigation {
+  display: none;
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-compact);
+  padding: var(--app-space-compact);
+  margin-block-end: var(--app-space-section);
+}
+
+.brand-name {
+  font-size: 1rem;
+  font-weight: 680;
+  letter-spacing: -0.035em;
+}
+
+.brand-mark {
+  display: grid;
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  place-items: center;
+  background: var(--brand-optic-yellow);
+  color: var(--brand-graphite);
+  border-radius: 50%;
+}
+
+.shell-main {
+  padding-block-start: var(--app-space-section);
+  padding-block-end: var(--app-space-section);
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 2;
+  inset-block-start: var(--app-space-compact);
+  inset-inline-start: var(--app-space-compact);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+  outline: 0.125rem solid var(--app-focus);
+  outline-offset: 0.125rem;
+}
+
+.navigation-drawer {
+  inset-block: var(--app-shell-inset) auto;
+  inset-inline: var(--app-shell-inset) auto;
+  margin: 0;
+  inline-size: min(20rem, calc(100% - 2 * var(--app-shell-inset)));
+  max-inline-size: none;
+  max-block-size: calc(100dvb - 2 * var(--app-shell-inset));
+  block-size: calc(100dvb - 2 * var(--app-shell-inset));
+  padding: var(--app-space-group);
+  border: 1px solid var(--app-glass-edge);
+  border-radius: var(--app-radius-panel);
+  color: var(--app-foreground);
+  background: var(--app-nav-surface);
+  backdrop-filter: var(--app-nav-filter);
+  box-shadow: var(--app-shadow-overlay);
+  overscroll-behavior: contain;
+  overflow-y: auto;
+}
+
+.navigation-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.navigation-drawer::backdrop {
+  background: color-mix(in srgb, var(--app-ambient) 40%, rgb(0 0 0 / 42%));
+}
+
+@media (min-width: 56rem) {
+  .shell-frame {
+    display: grid;
+    grid-template-columns: var(--app-sidebar-width) minmax(0, 1fr);
+    gap: var(--app-shell-inset);
+  }
+
+  .desktop-navigation {
+    position: sticky;
+    inset-block-start: var(--app-shell-inset);
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    block-size: calc(100dvb - 2 * var(--app-shell-inset));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--app-space-group);
+    border: 1px solid var(--app-glass-edge);
+    border-radius: var(--app-radius-panel);
+    background: var(--app-nav-surface);
+    backdrop-filter: var(--app-nav-filter);
+    box-shadow: var(--app-shadow-glass);
+  }
+
+  .shell-main {
+    padding-block-start: var(--app-space-compact);
+  }
+}

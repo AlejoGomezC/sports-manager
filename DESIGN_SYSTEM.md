@@ -104,12 +104,11 @@ the shell, table, and form samples.
 
 ## Material, elevation, and motion
 
-Start with a plain neutral canvas and solid content. Prototype at most one
-visible translucent navigation or floating plane at a time. Use an initial
-**12 px backdrop blur** and **90% background opacity**; tint the background,
-not the entire element, so labels and icons stay opaque. Prefer a subtle
-edge and tonal separation; reserve a restrained shadow for an actual
-overlap. Avoid stacked blur, scrolling imagery behind glass, and animated blur.
+Use conventional glassmorphism on one navigation surface at a time. Start
+with a 52% surface tint, 16 px of backdrop blur and 125% backdrop saturation.
+Keep a continuous neutral canvas with one restrained tonal shift behind
+navigation, plus a translucent edge and soft shadow. Keep text opaque. Avoid
+optical refraction, artificial glow, stacked blur and animated blur.
 
 Build the design around an opaque equivalent. Use it when backdrop filtering
 is unavailable, when reduced transparency is requested where supported, or
@@ -122,13 +121,25 @@ preserve immediate visual and accessible state feedback.
 
 ## App Shell and responsive behavior
 
+The Task 12 App Shell is the approved visual reference for future modules.
+Follow the [Product Roadmap](PRODUCT_ROADMAP.md) for functional scope: Finances
+is the primary module, and unavailable destinations must not act as links.
+
 - **Sidebar:** start at **240 px** on desktop. Show identity and labeled
   destinations with a clear current-page state. Keep one level visible
   initially; add hierarchy only when the approved information architecture
   needs it.
-- **Header:** start at **64 px** on desktop. Provide context and relevant
-  actions without duplicating the page title or navigation. Avoid a second
-  persistent bar unless it has a distinct job.
+- **Sidebar organization:** keep the brand at the top, let primary navigation
+  fill the available space, and place theme, Settings and the account summary
+  below it. Keep the panel scrollable on short viewports. Use the same controls
+  in the mobile drawer, with a labeled Light, Dark and System radio group.
+- **Header:** omit the global desktop header. Align the page heading near the
+  top of the floating sidebar and keep a compact mobile header for the drawer
+  trigger. Future modules own their contextual page headers and relevant
+  actions; do not add placeholder business actions to the shell.
+- **Floating shell:** use a consistent exterior inset on a full-width canvas,
+  without centering the shell in a maximum-width wrapper. Apply glass only to
+  the sidebar or drawer; keep the mobile header and content solid.
 - **Main:** provide a main landmark, a clear page title, consistent gutters,
   and solid data surfaces. Keep wide-table scrolling local when two-dimensional
   layout is essential; the shell itself should reflow.

@@ -1,1 +1,43 @@
 @import 'tailwindcss';
+@import './styles/tokens.css';
+
+@theme inline {
+  --color-canvas: var(--app-canvas);
+  --color-surface: var(--app-surface);
+  --color-foreground: var(--app-foreground);
+  --color-muted: var(--app-muted);
+  --color-primary: var(--app-primary);
+  --color-on-primary: var(--app-on-primary);
+  --color-boundary: var(--app-boundary);
+  --color-focus: var(--app-focus);
+  --color-nav-selected: var(--app-nav-selected);
+  --color-nav-marker: var(--app-nav-marker);
+  --font-sans: var(--app-font-ui);
+  --text-page-title: var(--app-text-page-title);
+  --text-page-title--line-height: var(--app-leading-page-title);
+  --text-body: var(--app-text-body);
+  --text-body--line-height: var(--app-leading-body);
+  --text-meta: var(--app-text-meta);
+  --text-meta--line-height: var(--app-leading-meta);
+  --spacing-gutter: var(--app-gutter);
+  --spacing-sidebar: var(--app-sidebar-width);
+  --radius-control: var(--app-radius-control);
+  --radius-overlay: var(--app-radius-overlay);
+  --shadow-overlay: var(--app-shadow-overlay);
+}
+
+@layer base {
+  body {
+    min-block-size: 100dvb;
+    background: var(--app-canvas);
+    background-image: radial-gradient(
+      ellipse min(43rem, 100vw) 41rem at 0 25rem,
+      color-mix(in srgb, var(--app-ambient) 62%, var(--app-canvas)),
+      var(--app-canvas)
+    );
+    color: var(--app-foreground);
+    font-family: var(--app-font-ui);
+    font-size: var(--app-text-body);
+    line-height: var(--app-leading-body);
+  }
+}

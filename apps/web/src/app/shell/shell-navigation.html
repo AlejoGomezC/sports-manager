@@ -1,0 +1,99 @@
+<nav aria-label="Primary navigation">
+  <ul class="grid list-none gap-1 p-0">
+    @for (destination of destinations; track destination.label) {
+      <li>
+        @if (destination.path; as path) {
+          <a
+            class="nav-item nav-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            [routerLink]="path"
+            routerLinkActive="current"
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+            (click)="reselectOverview($event)"
+          >
+            <ng-container
+              *ngTemplateOutlet="destinationIcon; context: { $implicit: destination }"
+            />
+            {{ destination.label }}
+          </a>
+        } @else {
+          <ng-container *ngTemplateOutlet="unavailable; context: { $implicit: destination }" />
+        }
+      </li>
+    }
+  </ul>
+</nav>
+
+<div class="sidebar-tools">
+  <fieldset>
+    <legend class="mb-2 px-2 text-meta font-medium text-muted">Theme</legend>
+    <div class="theme-options">
+      @for (option of themeOptions; track option.value) {
+        <label class="theme-option">
+          <input
+            class="sr-only"
+            type="radio"
+            [name]="themeGroup()"
+            [value]="option.value"
+            [checked]="theme.value() === option.value"
+            (change)="theme.set(option.value)"
+          />
+          <span class="theme-label">
+            <ng-container *ngTemplateOutlet="destinationIcon; context: { $implicit: option }" />
+            {{ option.label }}
+          </span>
+        </label>
+      }
+    </div>
+  </fieldset>
+  <ng-container *ngTemplateOutlet="unavailable; context: { $implicit: settings }" />
+  <div class="sidebar-profile">
+    <span class="profile-avatar" aria-hidden="true">
+      <ng-container
+        *ngTemplateOutlet="
+          destinationIcon;
+          context: {
+            $implicit: {
+              icon: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2',
+            },
+          }
+        "
+      />
+    </span>
+    <span
+      ><strong class="block font-semibold">Alex Morgan</strong
+      ><span class="text-meta text-muted">Administrator</span></span
+    >
+  </div>
+</div>
+
+<ng-template #unavailable let-destination>
+  <span
+    class="nav-item text-muted"
+    [class.nav-featured]="destination.featured"
+    role="link"
+    aria-disabled="true"
+  >
+    <ng-container *ngTemplateOutlet="destinationIcon; context: { $implicit: destination }" />
+    <span class="nav-label">
+      {{ destination.label }}
+      <span class="block text-meta" aria-hidden="true">Unavailable</span>
+    </span>
+  </span>
+</ng-template>
+
+<ng-template #destinationIcon let-destination>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path [attr.d]="destination.icon" />
+  </svg>
+</ng-template>

@@ -1,0 +1,64 @@
+<a
+  class="skip-link rounded-control bg-primary px-4 py-3 font-semibold text-on-primary"
+  href="#shell-main"
+  (click)="skipNavigation($event)"
+  >Skip to main content</a
+>
+
+<div class="shell-frame">
+  <aside class="desktop-navigation">
+    <div class="brand-lockup">
+      <span class="brand-mark" aria-hidden="true">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+        >
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M5.5 6.5c6.5 2.5 4.5 8.5 0 11M18.5 6.5c-6.5 2.5-4.5 8.5 0 11" />
+        </svg>
+      </span>
+      <span class="brand-name">Sports Manager</span>
+    </div>
+    <app-shell-navigation themeGroup="desktop-theme" (overviewReselected)="reselectOverview()" />
+  </aside>
+
+  <div class="min-w-0">
+    <app-shell-header
+      [navigationOpen]="navigationOpen()"
+      (menuRequested)="openNavigation($event)"
+    />
+    <main
+      #main
+      id="shell-main"
+      tabindex="-1"
+      class="shell-main focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+    >
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<dialog
+  #drawer
+  id="shell-navigation-dialog"
+  class="navigation-drawer"
+  aria-labelledby="shell-navigation-title"
+  (cancel)="dismissNavigation($event)"
+>
+  <div class="mb-3 flex items-center justify-between gap-3">
+    <h2 id="shell-navigation-title" class="font-semibold">Sports Manager navigation</h2>
+    <button
+      #closeButton
+      class="min-h-(--app-touch-target) rounded-control border border-boundary px-3 hover:bg-foreground/10 active:bg-foreground/17 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      type="button"
+      (click)="dismissNavigation()"
+    >
+      Close
+    </button>
+  </div>
+  <app-shell-navigation themeGroup="mobile-theme" (overviewReselected)="reselectOverview()" />
+</dialog>
