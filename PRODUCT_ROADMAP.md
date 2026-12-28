@@ -1,4 +1,4 @@
-﻿# Sports Manager — Roadmap y alcance del MVP
+# Sports Manager — Roadmap y alcance del MVP
 
 **Estado: aprobado por el Product Owner (PO).** Se aprueban el alcance y las exclusiones del MVP, la prioridad de Finanzas y la secuencia 00–09 con sus dependencias, criterios de aceptación y definición de terminado. El roadmap no fija fechas ni autoriza por sí solo la implementación de un hito.
 
@@ -33,7 +33,7 @@ Sports Manager es una aplicación administrativa para **una sola escuela o club 
 | --- | --- |
 | **Completado: cimientos técnicos** | Angular/Tailwind, ASP.NET Core, EF Core y PostgreSQL local configurados; liveness y readiness separados. El [README](README.md) documenta el arranque y [AGENTS.md](AGENTS.md) las convenciones. |
 | **Completado: Design System y App Shell** | El PO aprobó el diseño publicado en `ab91a42`. Incluye tokens, tema persistente, navegación adaptable y Overview ficticio con Finanzas como prioridad. Task 13 consolida las convenciones de la base visual. |
-| **Pendiente: MVP y producción** | No hay entidades de negocio declaradas en el contexto EF Core ni recorridos de autenticación o de los módulos del MVP. No se acredita un despliegue productivo. |
+| **Pendiente: MVP y producción** | Los Sprints 00 y 01 se integraron en develop mediante el PR #1 (d8107f5). Sprint 02 se valida por hitos; no se acredita un despliegue productivo. |
 
 ## Roadmap por hitos
 
@@ -54,12 +54,19 @@ Desde Sprint 02, cada hito entrega un corte vertical de interfaz, reglas, API y 
 - **Done:** refinamiento aceptado; build, lint y formato correctos, foco y reflujo comprobados y limitaciones registradas.
 - **Cierre:** el PO aprobó el diseño en Task 12 y el cierre técnico y visual en Task 13. La [validación ampliada](DESIGN_SYSTEM.md#follow-up-validation-for-future-modules) de accesibilidad y rendimiento no bloquea este cierre y debe retomarse antes del despliegue en producción. El cierre no autoriza el inicio de Sprint 02.
 
-### Sprint 02 — Members & Authentication
+### Sprint 02 — Members & Authentication · alcance aprobado
 
-- **Objetivo y entregables:** iniciar sesión y administrar la ficha base de deportistas del único club.
-- **Trabajo y dependencias:** usa el shell de Sprint 01. Acordar campos y permisos; implementar identidad, ficha personal y técnica, contactos, múltiples acudientes, emergencia, ingreso, estado, búsqueda y recuento. El historial se integra cuando exista su módulo fuente.
-- **Aceptación e hito PO:** demostrar alta, edición, búsqueda y desactivación con datos ficticios, varios acudientes y recuento coherente. Un usuario no autenticado o sin permiso no puede consultar ni modificar expedientes. PO acepta el flujo base.
-- **Done:** autorización en API, migración reproducible, pruebas de estados y accesos permitidos y denegados; no hay datos sensibles en errores o logs.
+**Objetivo:** entregar acceso administrativo seguro y la gestión básica de deportistas del único club. Se conserva el App Shell aprobado, sus temas Light, Dark y System y la prioridad visual de Finanzas. Los hitos se aceptan en orden, con datos ficticios y comprobaciones de permisos, accesibilidad e integridad.
+
+1. **Autenticación.** Aprovisionamiento seguro del administrador inicial, único rol inicial. Inicio de sesión con correo y contraseña, cierre, persistencia y expiración de sesión; rutas protegidas y autorización en API. Sin registro público ni cuentas para deportistas o acudientes. **Aceptación PO:** demostrar acceso permitido y denegado, recarga, cierre y expiración antes de iniciar el hito 2.
+2. **Gestión de miembros.** Migraciones reproducibles, ficha individual, alta y edición. Datos obligatorios: nombres, apellidos, tipo y número de documento, fecha de nacimiento, fecha de ingreso y estado. Edad derivada. Opcionales: sexo, foto, correo, teléfono, dirección, mano dominante, notas y contacto básico de emergencia. Acudientes reutilizables, con nombres y apellidos, tipo y número de documento, teléfono y correo opcional; vínculo muchos a muchos con parentesco o relación, contacto principal y responsabilidad de pago informativa, sin obligaciones financieras. Al menos un acudiente para menores de 18 años; opcional para adultos. **Aceptación PO:** demostrar ficha, edición, reutilización de acudientes y validaciones de edad y acceso.
+3. **Directorio de miembros.** Búsqueda por nombre, filtro por estado, recuento de activos y acceso a perfiles. Activar y desactivar sin eliminar registros ni cambiar la identidad estable o perder el historial. **Aceptación PO:** demostrar búsqueda, filtro, recuento, desactivación y reactivación coherentes.
+
+**Seguimiento de autenticación (hito 1 aceptado funcionalmente):** refinar el carácter premium de la pantalla de inicio de sesión, sin bloquear el hito 2. Antes de producción, verificar HTTPS de extremo a extremo (incluida la configuración de proxy de confianza si aplica) y persistencia protegida de las claves de ASP.NET Core Data Protection, incluida la continuidad de sesión tras reiniciar. Si se opera con varias instancias, verificar claves compartidas y un límite de intentos común.
+
+**Exclusiones:** recuperación de contraseña, administración avanzada de usuarios y roles, revés y nivel de juego; transacciones y obligaciones financieras, ficha médica, documentos, firmas, asistencia y competiciones.
+
+**Done:** migraciones reproducibles y pruebas automatizadas de autenticación, autorización, validación y ciclo de vida según el hito; sin datos personales en logs ni respuestas de error; demostración funcional y visual aceptada.
 
 ### Sprint 03 — Financial Management
 

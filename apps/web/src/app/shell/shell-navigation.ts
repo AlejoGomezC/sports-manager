@@ -1,6 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, input, output } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { finalize } from 'rxjs';
+import { AdministratorAuth } from '../auth/administrator-auth';
 import { ThemePreference } from './theme-preference';
 
 interface Destination {
@@ -31,6 +33,9 @@ const destinations: readonly Destination[] = [
   styleUrl: './shell-navigation.css',
 })
 export class ShellNavigation {
+  protected readonly auth = inject(AdministratorAuth);
+  protected readonly signingOut = signal(false);
+  protected readonly signOutError = signal(false);
   protected readonly theme = inject(ThemePreference);
   protected readonly destinations = destinations;
   protected readonly settings = {
@@ -52,6 +57,16 @@ export class ShellNavigation {
   ] as const;
   readonly themeGroup = input.required<string>();
   readonly overviewReselected = output<void>();
+
+  protected signOut(): void {
+    if (this.signingOut()) return;
+    this.signingOut.set(true);
+    this.signOutError.set(false);
+    this.auth
+      .signOut()
+      .pipe(finalize(() => this.signingOut.set(false)))
+      .subscribe({ error: () => this.signOutError.set(true) });
+  }
 
   protected reselectOverview(event: MouseEvent): void {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)

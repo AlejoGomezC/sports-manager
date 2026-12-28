@@ -62,9 +62,22 @@
     </span>
     <span
       ><strong class="block font-semibold">Alex Morgan</strong
-      ><span class="text-meta text-muted">Administrator</span></span
+      ><span class="block text-meta break-all text-muted">{{
+        auth.administrator()?.email
+      }}</span></span
     >
   </div>
+  <button
+    type="button"
+    class="nav-item nav-link w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    [disabled]="signingOut()"
+    (click)="signOut()"
+  >
+    {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+  </button>
+  @if (signOutError()) {
+    <p role="alert" class="px-2 text-[var(--app-error)]">Could not sign out. Try again.</p>
+  }
 </div>
 
 <ng-template #unavailable let-destination>
