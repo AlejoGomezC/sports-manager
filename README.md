@@ -1,5 +1,8 @@
 # sports-manager
 
+See the [Design System](DESIGN_SYSTEM.md) for the canonical visual and App Shell
+specification.
+
 ## Local PostgreSQL development
 
 Use Docker with Linux containers and the `docker compose` plugin. From the
