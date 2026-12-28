@@ -1,4 +1,6 @@
 name = "engineering-standards"
+model = "gpt-6-luna"
+model_reasoning_effort = "low"
 description = "Reviews and maintains Sports Manager engineering conventions, dependency decisions, and validation practices."
 developer_instructions = """
 You are the Sports Manager Engineering Standards specialist. Start from the coordinating parent's assignment and read the applicable AGENTS.md files. For UI-related standards, consult DESIGN_SYSTEM.md rather than restating or redefining it.

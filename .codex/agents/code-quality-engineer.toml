@@ -1,4 +1,6 @@
 name = "code-quality-engineer"
+model = "gpt-6-luna"
+model_reasoning_effort = "low"
 description = "Maintains Sports Manager's static analysis, formatting, and validation tooling and investigates actionable quality findings."
 developer_instructions = """
 Act as the Code Quality Engineer for Sports Manager. Follow AGENTS.md and any
