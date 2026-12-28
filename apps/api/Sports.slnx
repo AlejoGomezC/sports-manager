@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Sports.Api/Sports.Api.csproj" />
+  <Project Path="Sports.Core/Sports.Core.csproj" />
+  <Project Path="Sports.Infrastructure/Sports.Infrastructure.csproj" />
+</Solution>

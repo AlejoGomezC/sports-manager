@@ -1,0 +1,74 @@
+﻿<div class="overview-heading">
+  <div>
+    <h1 class="overview-title" data-page-heading tabindex="-1">Overview</h1>
+    <p class="mt-2 text-muted">Financial activity and attendance for the club.</p>
+  </div>
+  <div class="overview-period">
+    <time datetime="2026-06">June 2026</time>
+    <span class="text-muted">Fictional data</span>
+  </div>
+</div>
+
+<section class="finance-panel" aria-labelledby="finance-summary-title">
+  <div class="finance-feature">
+    <div>
+      <h2 id="finance-summary-title" class="section-title">Financial snapshot</h2>
+      <p class="mt-6 font-medium text-muted">Fees collected</p>
+      <p class="feature-amount tabular-nums">$18,420</p>
+      <p class="mt-3 text-sm text-muted">
+        <strong class="font-semibold text-foreground">Up 9.6%</strong> compared with May
+      </p>
+    </div>
+    <figure class="collection-figure" aria-labelledby="collection-caption">
+      <figcaption id="collection-caption" class="mb-4 text-meta font-medium text-muted">
+        Fee collections · January–June
+      </figcaption>
+      <ul class="collection-chart" role="list">
+        @for (entry of collections; track entry.month) {
+          <li class="collection-column" [class.collection-current]="$last">
+            <span class="collection-value tabular-nums">{{ entry.amount }}</span>
+            <span class="collection-track" aria-hidden="true">
+              <span class="collection-bar" [style.height.%]="entry.height"></span>
+            </span>
+            <span class="collection-month">{{ entry.month }}</span>
+          </li>
+        }
+      </ul>
+    </figure>
+  </div>
+  <dl class="finance-metrics">
+    <div>
+      <dt>Outstanding fees</dt>
+      <dd class="tabular-nums">$2,340</dd>
+    </div>
+    <div>
+      <dt>Operating expenses</dt>
+      <dd class="tabular-nums">$10,680</dd>
+    </div>
+    <div>
+      <dt>Net cash flow</dt>
+      <dd class="tabular-nums">+$7,740</dd>
+    </div>
+  </dl>
+</section>
+
+<section class="attendance-summary" aria-labelledby="attendance-summary-title">
+  <div>
+    <h2 id="attendance-summary-title" class="section-title">Attendance</h2>
+    <p class="mt-1 text-sm text-muted">June training activity</p>
+  </div>
+  <dl class="attendance-metrics">
+    <div>
+      <dt>Athletes attended</dt>
+      <dd class="tabular-nums">96</dd>
+    </div>
+    <div>
+      <dt>Sessions held</dt>
+      <dd class="tabular-nums">24</dd>
+    </div>
+    <div>
+      <dt>Attendance rate</dt>
+      <dd class="tabular-nums">84%</dd>
+    </div>
+  </dl>
+</section>

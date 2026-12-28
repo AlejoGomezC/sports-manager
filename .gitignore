@@ -1,0 +1,8 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+
+# .NET build outputs
+/apps/api/**/[Bb]in/
+/apps/api/**/[Oo]bj/

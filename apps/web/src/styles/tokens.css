@@ -1,0 +1,106 @@
+@font-face {
+  font-family: Geist;
+  src: url('./fonts/Geist-Variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --brand-graphite: #151816;
+  --brand-charcoal: #343a32;
+  --brand-optic-yellow: #d7f52b;
+  --brand-soft-lime: #eaf6b1;
+  --brand-off-white: #f6f7f2;
+
+  --app-font-ui: Geist, system-ui, sans-serif;
+  --app-text-page-title: clamp(2rem, 1.4rem + 2.1vw, 3.35rem);
+  --app-leading-page-title: 1.04;
+  --app-text-display: clamp(2.35rem, 1.8rem + 3vw, 4.25rem);
+  --app-text-body: 0.875rem;
+  --app-leading-body: 1.3125rem;
+  --app-text-meta: 0.75rem;
+  --app-leading-meta: 1.0625rem;
+
+  --app-space-compact: 0.5rem;
+  --app-space-group: 1rem;
+  --app-space-section: clamp(1.25rem, 2.6vw, 2.2rem);
+  --app-shell-inset: clamp(0.7rem, 2vw, 1.65rem);
+  --app-panel-padding: clamp(1rem, 2.5vw, 1.85rem);
+  --app-gutter: clamp(1rem, 3vw, 2rem);
+  --app-radius-control: 0.5rem;
+  --app-radius-overlay: 1.125rem;
+  --app-radius-panel: 1.5rem;
+  --app-shadow-panel: light-dark(0 0.35rem 1rem #1518160c, 0 0.35rem 1rem #0003);
+  --app-shadow-overlay: 0 0.75rem 2rem rgb(0 0 0 / 18%);
+  --app-sidebar-width: 15rem;
+  --app-touch-target: 2.75rem;
+
+  --app-glass-blur: 16px;
+  --app-glass-opacity: 52%;
+  --app-glass-saturation: 125%;
+  --app-glass-edge: light-dark(rgb(255 255 255 / 78%), rgb(246 247 242 / 17%));
+  --app-shadow-glass: light-dark(0 0.65rem 2rem #15181618, 0 0.65rem 2rem #0005);
+  --app-nav-surface: var(--app-surface);
+  --app-nav-filter: none;
+  --app-motion-duration: 150ms;
+  --app-motion-easing: ease-out;
+
+  color-scheme: light;
+
+  --app-canvas: light-dark(var(--brand-off-white), var(--brand-graphite));
+  --app-surface: light-dark(#fdfefa, #222722);
+  --app-panel-inset: light-dark(#f7f9f1, #1d221d);
+  --app-edge: light-dark(#1518161c, #f6f7f225);
+  --app-ambient: light-dark(#b8c89a, #657d40);
+  --app-chart-bar: light-dark(#c6cdb9, #536049);
+  --app-chart-accent-edge: light-dark(#5f711f, var(--brand-optic-yellow));
+  --app-finance-icon: light-dark(#4b601c, var(--brand-optic-yellow));
+  --app-foreground: light-dark(var(--brand-graphite), var(--brand-off-white));
+  --app-muted: light-dark(#555e56, #b8c0b7);
+  --app-primary: var(--app-foreground);
+  --app-on-primary: var(--app-canvas);
+  --app-boundary: light-dark(#788178, #707970);
+  --app-focus: light-dark(#345ac8, #a9bcff);
+  --app-nav-selected: light-dark(var(--brand-soft-lime), var(--brand-charcoal));
+  --app-nav-marker: light-dark(var(--brand-graphite), var(--brand-optic-yellow));
+  --app-success: light-dark(#176044, #89d7ac);
+  --app-warning: light-dark(#795100, #f5ca78);
+  --app-error: light-dark(#a12c37, #ffaab0);
+  --app-info: light-dark(#2855a3, #adc7ff);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'], [data-theme='dark']) {
+    color-scheme: dark;
+  }
+}
+
+@supports (backdrop-filter: blur(1px)) and (background: color-mix(in srgb, white, transparent)) {
+  :root {
+    --app-nav-surface: color-mix(in srgb, var(--app-surface) var(--app-glass-opacity), transparent);
+    --app-nav-filter: blur(var(--app-glass-blur)) saturate(var(--app-glass-saturation));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root {
+    --app-nav-surface: var(--app-surface);
+    --app-nav-filter: none;
+    --app-glass-edge: var(--app-edge);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --app-motion-duration: 0ms;
+  }
+}

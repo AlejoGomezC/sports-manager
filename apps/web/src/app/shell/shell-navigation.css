@@ -1,0 +1,125 @@
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-compact);
+  padding-inline: var(--app-space-compact);
+  min-block-size: var(--app-touch-target);
+  border-inline-start: 0.1875rem solid transparent;
+  border-radius: var(--app-radius-control);
+}
+
+.nav-link {
+  --nav-fill: var(--app-nav-surface);
+}
+
+.nav-label {
+  overflow-wrap: anywhere;
+}
+
+.nav-featured {
+  color: var(--app-foreground);
+  font-weight: 650;
+}
+
+.nav-featured svg {
+  color: var(--app-finance-icon);
+}
+
+.nav-featured .text-meta {
+  color: var(--app-muted);
+  font-weight: 400;
+}
+
+.nav-link.current {
+  --nav-fill: var(--app-nav-selected);
+
+  background: var(--nav-fill);
+  border-inline-start-color: var(--app-nav-marker);
+  font-weight: 600;
+}
+
+.nav-link:hover {
+  background: color-mix(in srgb, var(--app-foreground) 10%, var(--nav-fill));
+}
+
+.nav-link:active {
+  background: color-mix(in srgb, var(--app-foreground) 17%, var(--nav-fill));
+}
+:host {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.sidebar-tools {
+  display: grid;
+  gap: var(--app-space-compact);
+  margin-block-start: auto;
+  padding-block-start: var(--app-space-section);
+}
+
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: var(--app-radius-overlay);
+  background: color-mix(in srgb, var(--app-foreground) 8%, transparent);
+}
+
+.theme-option {
+  cursor: pointer;
+}
+
+.theme-label {
+  display: grid;
+  min-block-size: var(--app-touch-target);
+  justify-items: center;
+  align-content: center;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border: 1px solid transparent;
+  border-radius: var(--app-radius-control);
+  color: var(--app-muted);
+  font-size: var(--app-text-meta);
+}
+
+.theme-label svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.theme-option:hover .theme-label {
+  color: var(--app-foreground);
+}
+
+.theme-option input:checked + .theme-label {
+  border-color: var(--app-boundary);
+  background: var(--app-surface);
+  color: var(--app-foreground);
+  font-weight: 600;
+}
+
+.theme-option input:focus-visible + .theme-label {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-compact);
+  padding: var(--app-space-compact);
+  border-block-start: 1px solid var(--app-edge);
+}
+
+.profile-avatar {
+  display: grid;
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--app-panel-inset);
+  color: var(--app-muted);
+}
