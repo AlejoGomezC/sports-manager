@@ -1,0 +1,3 @@
+# .NET build outputs
+/apps/api/**/[Bb]in/
+/apps/api/**/[Oo]bj/
