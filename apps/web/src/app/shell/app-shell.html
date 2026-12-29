@@ -23,7 +23,7 @@
       </span>
       <span class="brand-name">Sports Manager</span>
     </div>
-    <app-shell-navigation themeGroup="desktop-theme" (overviewReselected)="reselectOverview()" />
+    <app-shell-navigation themeGroup="desktop-theme" (destinationSelected)="selectDestination()" />
   </aside>
 
   <div class="min-w-0">
@@ -60,5 +60,5 @@
       Close
     </button>
   </div>
-  <app-shell-navigation themeGroup="mobile-theme" (overviewReselected)="reselectOverview()" />
+  <app-shell-navigation themeGroup="mobile-theme" (destinationSelected)="selectDestination()" />
 </dialog>

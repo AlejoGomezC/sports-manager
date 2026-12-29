@@ -44,7 +44,7 @@ export class AppShell {
     this.dismissNavigation(event);
   }
 
-  protected reselectOverview(): void {
+  protected selectDestination(): void {
     if (this.drawer().nativeElement.open) {
       this.closeNavigation();
     } else {

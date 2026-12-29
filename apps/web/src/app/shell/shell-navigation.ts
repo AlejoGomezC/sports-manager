@@ -1,6 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, input, output } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { finalize } from 'rxjs';
+import { AdministratorAuth } from '../auth/administrator-auth';
 import { ThemePreference } from './theme-preference';
 
 interface Destination {
@@ -15,6 +17,7 @@ const destinations: readonly Destination[] = [
   { label: 'Finances', icon: 'M3 5h18v14H3zm0 5h18M7 15h4', featured: true },
   {
     label: 'Members',
+    path: '/members',
     icon: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m18 0v-2a4 4 0 0 0-3-4M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm3-4a4 4 0 0 1 0 8',
   },
   { label: 'Attendance', icon: 'M6 2v4m12-4v4M3 9h18M3 5h18v16H3zm5 10 3 3 5-5' },
@@ -31,6 +34,9 @@ const destinations: readonly Destination[] = [
   styleUrl: './shell-navigation.css',
 })
 export class ShellNavigation {
+  protected readonly auth = inject(AdministratorAuth);
+  protected readonly signingOut = signal(false);
+  protected readonly signOutError = signal(false);
   protected readonly theme = inject(ThemePreference);
   protected readonly destinations = destinations;
   protected readonly settings = {
@@ -51,12 +57,22 @@ export class ShellNavigation {
     },
   ] as const;
   readonly themeGroup = input.required<string>();
-  readonly overviewReselected = output<void>();
+  readonly destinationSelected = output<void>();
 
-  protected reselectOverview(event: MouseEvent): void {
+  protected signOut(): void {
+    if (this.signingOut()) return;
+    this.signingOut.set(true);
+    this.signOutError.set(false);
+    this.auth
+      .signOut()
+      .pipe(finalize(() => this.signingOut.set(false)))
+      .subscribe({ error: () => this.signOutError.set(true) });
+  }
+
+  protected selectDestination(event: MouseEvent): void {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
       return;
 
-    this.overviewReselected.emit();
+    this.destinationSelected.emit();
   }
 }

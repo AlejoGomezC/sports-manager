@@ -5,9 +5,9 @@ Sports Manager is an administrative application for a single tennis school or cl
 ## Repository and architecture
 
 - The Angular application lives in `apps/web`. Keep frontend and API code in separate application boundaries; use API contracts, not persistence models, across that boundary.
-- The planned backend is ASP.NET Core Web API with EF Core and PostgreSQL. Organize both applications by business feature. Keep module internals private and communicate through explicit contracts; do not read or write another module's tables directly.
+- The backend is ASP.NET Core Web API with EF Core and PostgreSQL. Organize both applications by business feature. Keep module internals private and communicate through explicit contracts; do not read or write another module's tables directly.
 - Keep business rules independent of UI and persistence details. Put code in shared areas only when multiple features need the same stable behavior.
-- Docker, GitHub Actions, SonarQube integration, and automated quality gates are deferred.
+- Docker Compose is used for local PostgreSQL; application containerization, GitHub Actions, SonarQube integration, and automated quality gates are deferred.
 
 ## Angular and TypeScript
 
@@ -34,7 +34,7 @@ Sports Manager is an administrative application for a single tennis school or cl
 
 - Use an Apple-inspired Liquid Glass aesthetic: translucent surfaces, restrained background blur, subtle highlights, layered depth, and fluid transitions. Use effects only where they clarify hierarchy or feedback.
 - Centralize semantic design tokens in CSS custom properties and map them into the Tailwind theme. Avoid hardcoded design values and duplicated styles; prefer reusable primitives and consistent interaction states.
-- Design responsive layouts and prepare token overrides for light and dark themes. Do not select the final palette or typography yet.
+- Design responsive layouts and preserve the approved palette, typography, and Light, Dark, and System themes in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - Prioritize readability and contrast over transparency. Use semantic markup, keyboard navigation, and visible focus. Respect reduced-motion preferences and limit blur, animation, and decorative effects for performance; provide opaque surfaces when needed.
 
 ## Code quality and validation
@@ -57,9 +57,9 @@ Sports Manager is an administrative application for a single tennis school or cl
 
 ## Orchestration and resource usage
 
-- Approve work by functional milestone: agree on the outcome, scope, exclusions, and acceptance criteria. Within that scope, the coordinator owns implementation, validation, and specialist reviews without seeking approval for routine steps. Obtain explicit approval for commits, pushes, destructive operations, permission changes, and significant changes to architecture or scope.
+- Work autonomously within each approved functional milestone (outcome, scope, exclusions, and acceptance criteria). The coordinator owns technical planning, decomposition, implementation, selective delegation, validation, and error resolution. Consult the Product Owner only for meaningful functional ambiguities, material architecture or scope changes, genuine blockers, or explicit approval of commits, pushes, destructive operations, and permission changes. Where milestones have an acceptance gate, present the completed functional and visual demonstration before starting the next milestone.
 - Handle simple work directly. Use one specialist when domain expertise, independent review, or parallel work adds value. Use two concurrent specialists as the usual maximum, exceeding it only for independent deliverables that justify the cost. Assign one editor per file; do not redelegate without authorization.
-- Use the least expensive suitable model and effort at standard speed. Prefer lightweight execution for mechanical work and reserve deeper reasoning for complex debugging, architecture, authorization, sensitive-data protection, and financial integrity. Do not use Astra by default. Justify any exceptional escalation to a stronger model and obtain prior approval; do not assume a running agent can change models.
+- Use the least expensive suitable model and effort at standard speed. Prefer lightweight execution for mechanical work and reserve deeper reasoning for complex debugging, architecture, authorization, sensitive-data protection, and financial integrity. Minimize token use and redundant specialist invocations. Do not use Astra by default. Justify any exceptional escalation to a stronger model and obtain prior approval; do not assume a running agent can change models.
 - Divide reviews by risk: Engineering Standards owns conventions and exceptions; Code Quality owns tooling and validation evidence. UI/UX reviews interaction and rendered design; Frontend owns implementation. Backend owns HTTP contracts and domain rules; Database owns schema, migrations, and database constraints. Assign one owner per check and reuse current results unless relevant inputs changed or evidence is insufficient.
 - Give specialists the goal, owned files, decisions already made, acceptance criteria, and required evidence. Reuse relevant findings while respecting applicable instructions. At milestone boundaries, record the Git baseline, changed files, decisions, verification results, blockers, and next action so work can resume without repeating discovery.
 - Keep acceptance and validation proportional to risk, not model budget. Verify permitted and denied access to protected resources, check financial invariants and retry and transaction behavior where relevant, and use browser and accessibility checks for material UI changes. Report what was not verified.

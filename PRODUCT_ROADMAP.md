@@ -1,4 +1,4 @@
-﻿# Sports Manager — Roadmap y alcance del MVP
+# Sports Manager — Roadmap y alcance del MVP
 
 **Estado: aprobado por el Product Owner (PO).** Se aprueban el alcance y las exclusiones del MVP, la prioridad de Finanzas y la secuencia 00–09 con sus dependencias, criterios de aceptación y definición de terminado. El roadmap no fija fechas ni autoriza por sí solo la implementación de un hito.
 
@@ -33,7 +33,8 @@ Sports Manager es una aplicación administrativa para **una sola escuela o club 
 | --- | --- |
 | **Completado: cimientos técnicos** | Angular/Tailwind, ASP.NET Core, EF Core y PostgreSQL local configurados; liveness y readiness separados. El [README](README.md) documenta el arranque y [AGENTS.md](AGENTS.md) las convenciones. |
 | **Completado: Design System y App Shell** | El PO aprobó el diseño publicado en `ab91a42`. Incluye tokens, tema persistente, navegación adaptable y Overview ficticio con Finanzas como prioridad. Task 13 consolida las convenciones de la base visual. |
-| **Pendiente: MVP y producción** | No hay entidades de negocio declaradas en el contexto EF Core ni recorridos de autenticación o de los módulos del MVP. No se acredita un despliegue productivo. |
+| **Completado: autenticación y miembros** | El PO aceptó los tres hitos de Sprint 02 y la interfaz para esta etapa. |
+| **Pendiente: MVP y producción** | No se acredita un despliegue productivo. Finanzas requiere definición funcional separada con el PO. |
 
 ## Roadmap por hitos
 
@@ -54,12 +55,28 @@ Desde Sprint 02, cada hito entrega un corte vertical de interfaz, reglas, API y 
 - **Done:** refinamiento aceptado; build, lint y formato correctos, foco y reflujo comprobados y limitaciones registradas.
 - **Cierre:** el PO aprobó el diseño en Task 12 y el cierre técnico y visual en Task 13. La [validación ampliada](DESIGN_SYSTEM.md#follow-up-validation-for-future-modules) de accesibilidad y rendimiento no bloquea este cierre y debe retomarse antes del despliegue en producción. El cierre no autoriza el inicio de Sprint 02.
 
-### Sprint 02 — Members & Authentication
+### Sprint 02 — Members & Authentication · completado y aceptado
 
-- **Objetivo y entregables:** iniciar sesión y administrar la ficha base de deportistas del único club.
-- **Trabajo y dependencias:** usa el shell de Sprint 01. Acordar campos y permisos; implementar identidad, ficha personal y técnica, contactos, múltiples acudientes, emergencia, ingreso, estado, búsqueda y recuento. El historial se integra cuando exista su módulo fuente.
-- **Aceptación e hito PO:** demostrar alta, edición, búsqueda y desactivación con datos ficticios, varios acudientes y recuento coherente. Un usuario no autenticado o sin permiso no puede consultar ni modificar expedientes. PO acepta el flujo base.
-- **Done:** autorización en API, migración reproducible, pruebas de estados y accesos permitidos y denegados; no hay datos sensibles en errores o logs.
+**Objetivo:** entregar acceso administrativo seguro y la gestión básica de deportistas del único club. Se conserva el App Shell aprobado, sus temas Light, Dark y System y la prioridad visual de Finanzas. Los hitos se aceptan en orden, con datos ficticios y comprobaciones de permisos, accesibilidad e integridad.
+
+1. **Autenticación.** Aprovisionamiento seguro del administrador inicial, único rol inicial. Inicio de sesión con correo y contraseña, cierre, persistencia y expiración de sesión; rutas protegidas y autorización en API. Sin registro público ni cuentas para deportistas o acudientes. **Aceptación PO:** demostrar acceso permitido y denegado, recarga, cierre y expiración antes de iniciar el hito 2.
+2. **Gestión de miembros.** Migraciones reproducibles, ficha individual, alta y edición. Datos obligatorios: nombres, apellidos, tipo y número de documento, fecha de nacimiento, fecha de ingreso y estado. Edad derivada. Opcionales: sexo, foto, correo, teléfono, dirección, mano dominante, notas y contacto básico de emergencia. Acudientes reutilizables, con nombres y apellidos, tipo y número de documento, teléfono y correo opcional; vínculo muchos a muchos con parentesco o relación, contacto principal y responsabilidad de pago informativa, sin obligaciones financieras. Al menos un acudiente para menores de 18 años; opcional para adultos. **Aceptación PO:** demostrar ficha, edición, reutilización de acudientes y validaciones de edad y acceso.
+3. **Directorio de miembros y horarios.**
+   - Búsqueda única parcial, sin distinguir mayúsculas ni tildes cuando corresponda, por nombres y apellidos del atleta, documento, correo, teléfono y nombres de acudientes vinculados. Combinarla con filtros de estado, mayoría de edad, tipo de documento e intervalo de inscripción. Incluir indicadores del club (total, activos, inactivos y menores), ordenación, paginación y acceso a perfiles. Activar y desactivar sin borrar, cambiar la identidad ni perder el historial.
+   - Unificar acudientes y contactos de emergencia en personas reutilizables. Cada vínculo conserva su parentesco o relación y puede tener varias responsabilidades: acudiente, contacto principal, de pago y de emergencia. El pago es solo informativo. Exigir al menos un acudiente para menores y exigir su documento; un contacto solo de emergencia no cuenta como acudiente ni necesita documento.
+   - Usar tipos de documento RC (Registro civil de nacimiento), TI (Tarjeta de identidad), CC (Cédula de ciudadanía), TE (Tarjeta de extranjería), CE (Cédula de extranjería) y PP (Pasaporte). Validar en interfaz y servidor sin imponer tipos por edad. Mantener números como texto y preservar los datos previos en la migración.
+   - Administrar desde el perfil cero o más franjas semanales recurrentes con día e intervalo horario. Derivar frecuencia, duración y clasificación sin persistir totales. Combinar filtros de días específicos, rango horario, solo entre semana, solo fin de semana, ambos y sin horario. No incluye asistencia, excepciones de calendario, reemplazos, reservas ni precios.
+   - **Aceptación PO:** demostrar búsqueda combinada, indicadores, navegación, cambio de estado reversible, reutilización y migración de contactos, protección de menores y edición y filtrado de horarios con datos ficticios.
+
+**Cierre:** el PO aceptó los tres hitos: acceso administrativo, gestión de expedientes y contactos, y directorio con horarios recurrentes. La interfaz actual se acepta para esta etapa. El refinamiento visual se difiere al sprint **UI/UX Refinement & Polish**.
+
+**Seguimiento no bloqueante:** retomar las [comprobaciones ampliadas de accesibilidad y rendimiento](DESIGN_SYSTEM.md#follow-up-validation-for-future-modules) antes del despliegue: cobertura de tecnologías de asistencia y navegadores, contraste en estados interactivos y rendimiento en dispositivos representativos.
+
+**Seguridad de autenticación pendiente para producción:** verificar HTTPS de extremo a extremo (incluida la configuración de proxy de confianza si aplica) y persistencia protegida de las claves de ASP.NET Core Data Protection, incluida la continuidad de sesión tras reiniciar. Si se opera con varias instancias, verificar claves compartidas y un límite de intentos común.
+
+**Exclusiones:** recuperación de contraseña, administración avanzada de usuarios y roles, revés y nivel de juego; transacciones y obligaciones financieras, ficha médica, documentos, firmas, asistencia y competiciones.
+
+**Done:** migraciones reproducibles y pruebas automatizadas de autenticación, autorización, validación y ciclo de vida según el hito; sin datos personales en logs ni respuestas de error; demostración funcional y visual aceptada.
 
 ### Sprint 03 — Financial Management
 

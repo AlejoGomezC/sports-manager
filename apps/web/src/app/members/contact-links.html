@@ -1,0 +1,196 @@
+<section class="member-panel member-panel-padding" aria-labelledby="links-title">
+  <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h2 id="links-title" class="text-xl font-semibold tracking-tight">Related contacts</h2>
+      @if (minor()) {
+        <p class="mt-1 text-muted">At least one guardian is required for athletes under 18.</p>
+      }
+    </div>
+    <button #add type="button" class="member-button" (click)="open(add)">Add contact</button>
+  </div>
+  <ul class="grid gap-3">
+    @for (link of links(); track link.key) {
+      <li class="member-inset rounded-control border border-(--app-edge) p-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0 wrap-anywhere">
+            <p class="font-semibold">{{ link.person.firstNames }} {{ link.person.lastNames }}</p>
+            @if (link.relationship) {
+              <p class="text-muted">{{ link.relationship }}</p>
+            }
+          </div>
+          <div class="flex flex-wrap items-center gap-4">
+            <button
+              #edit
+              type="button"
+              class="member-text-button"
+              [attr.aria-label]="
+                'Edit link for ' + link.person.firstNames + ' ' + (link.person.lastNames ?? '')
+              "
+              (click)="open(edit, link)"
+            >
+              Edit link
+            </button>
+            <button
+              type="button"
+              class="member-text-button"
+              [attr.aria-label]="
+                'Remove link for ' + link.person.firstNames + ' ' + (link.person.lastNames ?? '')
+              "
+              (click)="remove(link.key); add.focus()"
+            >
+              Remove
+            </button>
+          </div>
+        </div>
+        <p class="mt-1 flex flex-wrap gap-2 text-meta text-muted">
+          @if (link.isGuardian) {
+            <span>Guardian</span>
+          }
+          @if (link.isPrimaryContact) {
+            <span>Primary contact</span>
+          }
+          @if (link.isResponsibleForPayment) {
+            <span>Payment contact</span>
+          }
+          @if (link.isEmergencyContact) {
+            <span>Emergency contact</span>
+          }
+        </p>
+      </li>
+    } @empty {
+      <li class="text-muted">No related contacts linked.</li>
+    }
+  </ul>
+</section>
+
+<dialog
+  #dialog
+  class="member-panel member-dialog"
+  aria-labelledby="contact-dialog-title"
+  (close)="restoreFocus()"
+>
+  @if (shown()) {
+    <h2 tabindex="-1" id="contact-dialog-title" class="text-xl font-semibold tracking-tight">
+      {{ editing() ? 'Edit contact link' : 'Add related contact' }}
+    </h2>
+    @if (!editing()) {
+      <div class="my-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="member-button"
+          [class.member-primary]="mode() === 'existing'"
+          [attr.aria-pressed]="mode() === 'existing'"
+          [disabled]="!available().length"
+          (click)="mode.set('existing')"
+        >
+          Use existing
+        </button>
+        <button
+          type="button"
+          class="member-button"
+          [class.member-primary]="mode() === 'new'"
+          [attr.aria-pressed]="mode() === 'new'"
+          (click)="mode.set('new')"
+        >
+          Create contact
+        </button>
+      </div>
+    }
+    <form #linkForm class="mt-4 grid gap-4" (submit)="save($event, linkForm)">
+      @if (mode() === 'new') {
+        <app-contact-fields [contact]="editing()?.person" [guardianRequired]="guardianRole()" />
+      } @else if (!editing()) {
+        <label class="member-field" for="contact-search">
+          Find a contact
+          <input #query id="contact-search" type="search" (input)="search.set(query.value)" />
+        </label>
+        <label class="member-field" for="existing-contact">
+          Contact
+          <select id="existing-contact" name="contactId" required>
+            <option value="">Choose a contact</option>
+            @for (person of matching(); track person.id) {
+              <option [value]="person.id">
+                {{ person.firstNames }} {{ person.lastNames
+                }}{{ person.documentNumber ? ' · ' + person.documentNumber : '' }}
+              </option>
+            }
+          </select>
+        </label>
+      } @else {
+        <p class="font-medium">
+          {{ editing()?.person?.firstNames }} {{ editing()?.person?.lastNames }}
+        </p>
+      }
+      <fieldset class="grid gap-1">
+        <legend class="font-medium">Responsibilities</legend>
+        <label class="flex min-h-(--app-touch-target) items-center gap-2" for="link-guardian">
+          <input
+            #guardian
+            id="link-guardian"
+            name="guardian"
+            type="checkbox"
+            [checked]="guardianRole()"
+            (change)="guardianRole.set(guardian.checked)"
+          />
+          Guardian
+        </label>
+        <label class="flex min-h-(--app-touch-target) items-center gap-2" for="link-primary">
+          <input
+            id="link-primary"
+            name="primary"
+            type="checkbox"
+            [checked]="editing()?.isPrimaryContact ?? false"
+          />
+          Primary contact
+        </label>
+        <label class="flex min-h-(--app-touch-target) items-center gap-2" for="link-payment">
+          <input
+            id="link-payment"
+            name="payment"
+            type="checkbox"
+            aria-describedby="link-payment-note"
+            [checked]="editing()?.isResponsibleForPayment ?? false"
+          />
+          Payment contact
+        </label>
+        <p id="link-payment-note" class="text-muted">
+          For reference only; no financial obligations are created.
+        </p>
+        <label class="flex min-h-(--app-touch-target) items-center gap-2" for="link-emergency">
+          <input
+            id="link-emergency"
+            name="emergency"
+            type="checkbox"
+            [checked]="editing()?.isEmergencyContact ?? false"
+          />
+          Emergency contact
+        </label>
+      </fieldset>
+      <label class="member-field" for="contact-relationship">
+        <span
+          >Relationship to athlete
+          @if (!guardianRole()) {
+            <span class="member-optional">(optional)</span>
+          }
+        </span>
+        <input
+          id="contact-relationship"
+          name="relationship"
+          [required]="guardianRole()"
+          maxlength="60"
+          placeholder="e.g. Parent"
+          [value]="editing()?.relationship ?? ''"
+        />
+      </label>
+      @if (addError()) {
+        <p role="alert" class="text-(--app-error)">{{ addError() }}</p>
+      }
+      <div class="flex flex-wrap justify-end gap-3">
+        <button type="button" class="member-button" (click)="close()">Cancel</button>
+        <button type="submit" class="member-button member-primary">
+          {{ editing() ? 'Save link' : 'Add contact' }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

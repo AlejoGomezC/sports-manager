@@ -1,30 +1,47 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Sports.Api.Authentication;
+using Sports.Api.Members;
+using Sports.Infrastructure.Members;
 using Sports.Infrastructure.Persistence;
 
-var builder = WebApplication.CreateBuilder(args);
+var command = args.FirstOrDefault() is "migrate" or "provision-admin" ? args[0] : null;
+var builder = WebApplication.CreateBuilder(command is null ? args : args[1..]);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddPersistence(builder.Configuration.GetConnectionString("SportsDatabase"));
+AuthEndpoints.AddAuthentication(builder);
+MemberStore.Register(builder.Services);
+MemberDirectoryStore.Register(builder.Services);
 
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddOpenApi();
 }
 
-var app = builder.Build();
+await using var app = builder.Build();
+if (command is not null)
+{
+    return await AuthCommands.RunAsync(app, command);
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseRateLimiter();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
-app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = registration => registration.Tags.Contains("ready"),
-});
+}).AllowAnonymous();
+AuthEndpoints.MapAuthentication(app);
+MemberEndpoints.MapMembers(app);
 
 await app.RunAsync();
+return 0;
