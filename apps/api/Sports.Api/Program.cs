@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Sports.Api.Authentication;
+using Sports.Api.Finances;
 using Sports.Api.Members;
+using Sports.Infrastructure.Finances;
 using Sports.Infrastructure.Members;
 using Sports.Infrastructure.Persistence;
 
@@ -12,6 +14,7 @@ builder.Services.AddPersistence(builder.Configuration.GetConnectionString("Sport
 AuthEndpoints.AddAuthentication(builder);
 MemberStore.Register(builder.Services);
 MemberDirectoryStore.Register(builder.Services);
+FinanceStore.Register(builder.Services);
 
 if (builder.Environment.IsDevelopment())
 {
@@ -42,6 +45,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 }).AllowAnonymous();
 AuthEndpoints.MapAuthentication(app);
 MemberEndpoints.MapMembers(app);
+FinanceEndpoints.MapFinances(app);
 
 await app.RunAsync();
 return 0;

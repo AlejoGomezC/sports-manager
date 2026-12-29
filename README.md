@@ -133,3 +133,75 @@ a local test database. From the repository root:
 ```sh
 node --test apps/api/tests/members.test.mjs apps/api/tests/directory.test.mjs
 ```
+
+### Financial Foundations acceptance checks
+
+Apply the migrations to the isolated administrator fixture above, then run:
+
+```sh
+node --test apps/api/tests/finances.test.mjs
+```
+
+Back up an existing database before upgrading. The financial migration has
+no destructive downgrade; restore the pre-upgrade backup if rollback is needed.
+
+In the browser, sign in and open **Finances → Plans**. Create a weekend plan
+with an initial COP 190,000 rate, edit its suggested schedule, and assign it
+to two fictional athletes via **Members → athlete profile**. Give a third
+athlete a COP 285,000 custom rate and leave another unconfigured. Schedule a
+COP 240,000 plan rate for tomorrow; verify the impact count before saving,
+both rate records afterward, and the current rate still shown in each
+assigned profile. Edit an athlete's actual training schedule independently.
+Archive the plan and confirm that existing assignments remain readable and
+new assignments cannot select it. Check the pages in light and dark modes,
+at a narrow viewport and with keyboard navigation. Verify that Overview,
+Collections and Transactions show no financial totals yet.
+
+#### Financial domain boundaries
+
+Finances owns plans, dated plan rates and dated membership configuration.
+Members owns athlete identity, enrollment, status and the actual schedule.
+The membership relationship references the existing athlete identifier;
+membership creation checks identity through the Members contract. The
+migration is additive: an athlete with no configuration history is
+unconfigured. A dated configuration selects one plan, one custom rate, or
+neither, so clearing a membership does not erase past terms.
+
+Effective dates are civil dates in America/Bogota. The latest applicable
+entry on or before the reference date wins. New entries use today or a future
+date; a conflicting entry for the same date is rejected instead of replacing
+history. Plan creation uses a client-generated identifier so a retry cannot
+create another plan. Rates are in COP, stored as
+`numeric(14,2)` / .NET `decimal`. Entered amounts must be positive and
+exact to two decimal places; the API rejects excess precision instead of
+rounding it. Proration and its rounding rule belong to the billing milestone.
+Plan archive preserves the plan and all references; it only closes the plan
+to new assignments. Changing terms does not change the training schedule.
+
+Only membership configuration needs tables now. The later billing milestone
+will own the following distinct records rather than deriving historical
+financial data from current membership or status:
+
+- **Charge:** one per athlete and billing period, with immutable snapshots of
+  the agreed amount, currency, due date and applicable membership terms;
+  preserve proration inputs and any approved adjustment rationale. A future
+  charge already created for an advance payment occupies the same unique
+  athlete-period key as automatically generated charges.
+- **Payment transaction and allocations:** a transaction records cash once,
+  on its receipt date. Each allocation references a whole charge; enforce at
+  most one effective allocation per charge and atomically persist the
+  transaction and all allocations. Reverse with linked, traceable records
+  rather than deleting allocations or rewriting history.
+- **Athlete lifecycle:** Members can retain effective participation periods
+  and optional suspension return dates. Billing will ask Members for
+  period eligibility rather than using today's status to infer past
+  eligibility. Charge suspension is separate; athlete status changes do not
+  erase obligations.
+- **Other cash transactions:** introduce income, expenses, categories and
+  corrections with their workflows. Calculate reporting totals from charge
+  and cash transaction data on their respective time axes, not from repeated
+  cash totals per allocation.
+
+These later records are design boundaries, not tables or workflows in this
+milestone. The [Sprint 03 roadmap](PRODUCT_ROADMAP.md#sprint-03--finances)
+tracks open decisions and the gate for starting billing.

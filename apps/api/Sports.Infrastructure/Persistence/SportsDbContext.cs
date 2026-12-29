@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sports.Infrastructure.Finances;
 using Sports.Infrastructure.Members;
 
 namespace Sports.Infrastructure.Persistence;
@@ -14,6 +15,7 @@ internal sealed class SportsDbContext(DbContextOptions<SportsDbContext> options)
     {
         MemberModel.Configure(modelBuilder);
         TrainingModel.Configure(modelBuilder);
+        FinanceModel.Configure(modelBuilder);
 
         modelBuilder.Entity<Administrator>(entity =>
         {

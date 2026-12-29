@@ -24,6 +24,10 @@ public sealed class MemberStore
     public static void Register(IServiceCollection services) =>
         services.AddScoped(provider => new MemberStore(provider.GetRequiredService<SportsDbContext>()));
 
+    /// <summary>Checks an athlete identity without exposing private profile data.</summary>
+    public Task<bool> AthleteExistsAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<Athlete>().AnyAsync(athlete => athlete.Id == id, cancellationToken);
+
     /// <summary>Lists minimal athlete data for profile navigation.</summary>
     public async Task<IReadOnlyList<AthleteSummary>> ListAthletesAsync(CancellationToken cancellationToken) =>
         await db.Set<Athlete>().AsNoTracking().OrderBy(athlete => athlete.LastNames)

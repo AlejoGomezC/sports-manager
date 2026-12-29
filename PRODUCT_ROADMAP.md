@@ -8,7 +8,7 @@ Sports Manager es una aplicación administrativa para **una sola escuela o club 
 
 | Área | Alcance del MVP |
 | --- | --- |
-| Finanzas | Consultar la mensualidad actual por deportista y distinguir pagos completos, pendientes no vencidos, vencidos y abonos parciales. Mostrar recaudado, saldo por recaudar, ingresos, gastos y resultado financiero mensual, con comparación entre períodos. |
+| Finanzas | Consultar las obligaciones mensuales por deportista y distinguir pagos completos, pendientes y vencidos. Mostrar recaudado, saldo por recaudar, ingresos, gastos y resultado financiero mensual, con comparación entre períodos. |
 | Miembros | Administrar información personal y de contacto, uno o varios acudientes cuando corresponda, contactos de emergencia, fecha de ingreso, estado y ficha técnica deportiva. El expediente reúne ficha médica, documentos de inscripción, reglamentos aceptados e historiales de finanzas, asistencia y competiciones. |
 | Asistencia | Registrar sesiones de entrenamiento, deportistas presentes, ausentes y ausencias justificadas; consultar por deportista y período, contar asistentes y no asistentes únicos y calcular porcentajes sobre sesiones programadas. |
 | Ficha médica, documentos y firmas | Desde el expediente, gestionar ficha médica, datos de emergencia, documentos de inscripción y reglamentos. Cargar archivos firmados o capturar firma de deportista o acudiente, con identidad registrada del firmante, fecha y versión aceptada. |
@@ -19,13 +19,13 @@ Sports Manager es una aplicación administrativa para **una sola escuela o club 
 
 ### Reglas y requisitos transversales
 
-- **Finanzas:** separar obligación, abono y saldo. Un abono puede coexistir con saldo vencido; la mora depende de la fecha y del importe restante. Distinguir lo devengado de lo cobrado y el resultado mensual del saldo de caja. Calcular comparaciones con criterios y períodos explícitos. Usar precisión decimal, moneda y redondeo acordados, registros trazables, operaciones atómicas y reintentos sin duplicación. Un abono no se registra además como ingreso manual.
+- **Finanzas:** separar obligación, pago, asignación y saldo. Un pago puede cubrir varias obligaciones, siempre completas; la mora depende de la fecha y de si la obligación sigue pendiente. Distinguir lo devengado de lo cobrado y el resultado mensual del saldo de caja. Calcular comparaciones con criterios y períodos explícitos. Usar precisión decimal, moneda y redondeo acordados, registros trazables, operaciones atómicas y reintentos sin duplicación. Un pago no se registra además como ingreso manual.
 - **Asistencia:** contar una sola vez a cada deportista elegible con al menos una presencia en el período. El recuento sin asistencias corresponde a elegibles con sesiones programadas y ninguna presencia; no confundirlo con deportistas sin sesiones asignadas. El porcentaje usa presencias sobre oportunidades deportista–sesión elegibles, no personas sobre sesiones. La regla para justificaciones, sesiones canceladas, datos incompletos y denominador cero se acuerda antes de implementar; sin oportunidades, mostrar «sin datos», no 0 %.
 - **Identidad, autorización y privacidad:** autenticar y autorizar en servidor desde el primer flujo. Denegar por defecto y separar permisos para salud, documentos, finanzas y administración; comprobar accesos permitidos y denegados incluso por URL directa. Minimizar datos de menores y datos médicos, restringir contactos de emergencia y acordar retención y eliminación. Proteger tránsito, almacenamiento y copias, y auditar acciones sensibles sin copiar su contenido a logs.
 - **Evidencia de aceptación:** asociar el registro de firma al expediente, firmante, vínculo o condición, fecha y versión del reglamento. Una nueva versión no reemplaza la evidencia anterior. La captura no se presenta como firma digital certificada ni como garantía de validez jurídica. Acordar las verificaciones de identidad y facultad del acudiente antes del uso real.
 - **Experiencia y operación:** aplicar el [Design System](DESIGN_SYSTEM.md), comprobar teclado, contraste, reflujo y acceso móvil; acordar volumen, tiempos y objetivos de recuperación antes del piloto.
 
-**MVP terminado:** en el entorno de producción, un administrador autorizado puede abrir un expediente, conciliar una mensualidad con abono parcial y saldo vencido, explicar el resultado mensual frente a otro período, cerrar una sesión de asistencia, recuperar documentación y evidencia de aceptación, y consultar una inscripción. Los indicadores coinciden con sus registros fuente. Pasan las pruebas de permisos, integridad, recuperación y flujos críticos; no quedan bloqueadores y el PO acepta el recorrido.
+**MVP terminado:** en el entorno de producción, un administrador autorizado puede abrir un expediente, conciliar un pago completo y un saldo vencido de obligaciones distintas, explicar el resultado mensual frente a otro período, cerrar una sesión de asistencia, recuperar documentación y evidencia de aceptación, y consultar una inscripción. Los indicadores coinciden con sus registros fuente. Pasan las pruebas de permisos, integridad, recuperación y flujos críticos; no quedan bloqueadores y el PO acepta el recorrido.
 
 ## Estado actual
 
@@ -34,7 +34,7 @@ Sports Manager es una aplicación administrativa para **una sola escuela o club 
 | **Completado: cimientos técnicos** | Angular/Tailwind, ASP.NET Core, EF Core y PostgreSQL local configurados; liveness y readiness separados. El [README](README.md) documenta el arranque y [AGENTS.md](AGENTS.md) las convenciones. |
 | **Completado: Design System y App Shell** | El PO aprobó el diseño publicado en `ab91a42`. Incluye tokens, tema persistente, navegación adaptable y Overview ficticio con Finanzas como prioridad. Task 13 consolida las convenciones de la base visual. |
 | **Completado: autenticación y miembros** | El PO aceptó los tres hitos de Sprint 02 y la interfaz para esta etapa. |
-| **Pendiente: MVP y producción** | No se acredita un despliegue productivo. Finanzas requiere definición funcional separada con el PO. |
+| **Pendiente: MVP y producción** | No se acredita un despliegue productivo. El alcance de Finanzas está aprobado; el PO aceptó funcional y visualmente el primer hito y autorizó su publicación. |
 
 ## Roadmap por hitos
 
@@ -78,12 +78,20 @@ Desde Sprint 02, cada hito entrega un corte vertical de interfaz, reglas, API y 
 
 **Done:** migraciones reproducibles y pruebas automatizadas de autenticación, autorización, validación y ciclo de vida según el hito; sin datos personales en logs ni respuestas de error; demostración funcional y visual aceptada.
 
-### Sprint 03 — Financial Management
+### Sprint 03 — Finances
 
-- **Objetivo y entregables:** mensualidades, abonos, saldos, ingresos, gastos, resultado mensual y comparación entre períodos desde Finanzas.
-- **Trabajo y dependencias:** necesita miembros y autorización de Sprint 02. Acordar vencimientos, imputación, moneda, saldos iniciales y correcciones. Implementar movimientos, consultas y enlace al historial del expediente.
-- **Aceptación e hito PO:** con dos períodos de referencia, demostrar casos completo, pendiente, vencido y parcial; comprobar recaudado, por recaudar, ingresos, gastos y resultado contra cifras esperadas. PO acepta reglas y recorrido.
-- **Done:** conciliación con registros fuente, pruebas de redondeo, duplicados, reintentos y rollback, correcciones auditables y permisos verificados.
+**Objetivo:** administrar las finanzas de un único club sin convertir la aplicación en un ERP. Depende de Miembros y Autenticación. Finanzas comprende Overview, Collections, Transactions y Plans.
+
+1. **Financial Foundations — aceptado funcional y visualmente por el PO; publicación autorizada.** Administrar planes estándar con sugerencias opcionales de horario; configurar tarifas COP y asignaciones con vigencias e historial. Permitir tarifa individual y membresía sin configurar. Mantener el horario real independiente y conservar referencias al archivar. Entregar Plans y configuración financiera en el perfil; marcar las demás secciones como no disponibles, sin cifras ficticias. **Aceptación PO:** demostrar planes compartidos, tarifa individual, cambio futuro sin alterar el historial, migración sin inventar asignaciones, permisos y horarios independientes.
+2. **Billing & Collections — pendiente.** Generar obligaciones mensuales automática y manualmente, recuperar ejecuciones omitidas y prevenir duplicados por deportista y período. Usar America/Bogota, generación el día 1 y vencimiento global configurable (15 por defecto). Prorratear el primer mes por sesiones restantes frente al total del mes, con ajuste justificado y siete días calendario desde el ingreso si fue posterior al vencimiento ordinario. Distinguir activo, suspendido e inactivo con historial, retorno opcional y reactivación automática; admitir suspender cargos individuales sin cancelar deudas ni pagos. Registrar pagos completos de una o varias obligaciones, incluso adelantadas, sin duplicar cargos ni recalcular importes pactados. Entregar Collections e historial individual.
+3. **Transactions & Expenses — pendiente.** Registrar otros ingresos, gastos y categorías, con búsqueda, filtrado y correcciones y reversiones trazables. Entregar Transactions.
+4. **Financial Overview & Acceptance — pendiente.** Mostrar recaudo esperado y progreso por período de facturación; ingresos, gastos y flujo neto por fecha de transacción; obligaciones pendientes y vencidas e historial comparable. Contar cada pago una sola vez como ingreso, incluso con varias asignaciones. Validar conciliación, recuperación, permisos, accesibilidad, temas y reflujo.
+
+**Exclusiones:** matrícula, descuentos, pagos parciales, penalidades e intereses de mora. El cargo prorrateado es una obligación completa.
+
+**Decisiones pendientes del PO:** tratamiento de un mes futuro ya pagado ante una suspensión (hito 2); importación de deudas y registros históricos (antes de implementar importación); categorías iniciales de otros ingresos y gastos (hito 3).
+
+**Puerta de entrega:** no iniciar el hito 2 antes de revisión, aceptación y publicación del hito 1. La publicación requiere autorización explícita. El refinamiento general UI/UX se mantiene planificado por separado.
 
 ### Sprint 04 — Attendance Management
 

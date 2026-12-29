@@ -1,0 +1,63 @@
+.finance-panel {
+  min-inline-size: 0;
+  border: 1px solid var(--app-edge);
+  border-radius: var(--app-radius-overlay);
+  background: var(--app-surface);
+  padding: var(--app-panel-padding);
+  box-shadow: var(--app-shadow-panel);
+}
+
+.finance-action {
+  display: inline-flex;
+  min-block-size: var(--app-touch-target);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--app-boundary);
+  border-radius: var(--app-radius-control);
+  padding-inline: var(--app-space-group);
+  font-weight: 600;
+}
+
+.finance-primary {
+  border-color: var(--app-primary);
+  background: var(--app-primary);
+  color: var(--app-on-primary);
+}
+
+.finance-action:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.finance-action:disabled {
+  opacity: 0.6;
+}
+
+.finance-field {
+  display: grid;
+  min-inline-size: 0;
+  align-content: start;
+  gap: 0.375rem;
+  font-weight: 500;
+}
+
+.finance-field :is(input, textarea, select) {
+  width: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--app-touch-target);
+  border: 1px solid var(--app-boundary);
+  border-radius: var(--app-radius-control);
+  background: var(--app-surface);
+  color: var(--app-foreground);
+  padding: 0.55rem 0.75rem;
+  font-weight: 400;
+}
+
+.finance-field textarea {
+  resize: vertical;
+}
+
+:is(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 3px;
+}

@@ -14,7 +14,7 @@ interface Destination {
 
 const destinations: readonly Destination[] = [
   { label: 'Overview', icon: 'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z', path: '/' },
-  { label: 'Finances', icon: 'M3 5h18v14H3zm0 5h18M7 15h4', featured: true },
+  { label: 'Finances', icon: 'M3 5h18v14H3zm0 5h18M7 15h4', path: '/finances', featured: true },
   {
     label: 'Members',
     path: '/members',

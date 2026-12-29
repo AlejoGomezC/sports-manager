@@ -1,0 +1,211 @@
+<section class="finance-panel" aria-labelledby="financial-membership">
+  <div class="mb-3 flex flex-wrap items-start justify-between gap-2">
+    <h2 id="financial-membership" class="text-xl font-semibold tracking-tight">
+      Financial membership
+    </h2>
+    @if (membership.hasValue() && !editing()) {
+      <button
+        type="button"
+        #editButton
+        class="finance-action"
+        [disabled]="busy()"
+        (click)="openEditor(membership.value().today)"
+      >
+        Change membership
+      </button>
+    }
+  </div>
+
+  @if (membership.hasValue()) {
+    @let record = membership.value();
+    @if (record.current; as current) {
+      @if (current.kind === 'unconfigured') {
+        <p class="text-muted">No financial membership configured.</p>
+      } @else {
+        <dl class="grid gap-3">
+          <div>
+            <dt class="text-muted">Current membership</dt>
+            <dd class="font-semibold wrap-anywhere">{{ current.planName ?? 'Custom rate' }}</dd>
+          </div>
+          <div>
+            <dt class="text-muted">Applicable monthly rate</dt>
+            <dd class="font-semibold tabular-nums">
+              {{
+                current.amount === null
+                  ? 'No applicable rate'
+                  : (current.amount | currency: 'COP' : 'code' : '1.0-2')
+              }}
+            </dd>
+            @if (current.rateEffectiveFrom; as effectiveFrom) {
+              <dd class="text-muted">
+                Rate effective {{ effectiveFrom | date: 'mediumDate' : 'UTC' }}
+              </dd>
+            }
+          </div>
+        </dl>
+      }
+    } @else {
+      <p class="text-muted">No financial membership configured.</p>
+    }
+
+    @if (success()) {
+      <p role="status" class="mt-3 text-(--app-success)">{{ success() }}</p>
+    }
+    @if (editing()) {
+      <h3 #changeHeading tabindex="-1" class="mt-4 border-t border-(--app-edge) pt-4 font-semibold">
+        Change financial membership
+      </h3>
+      <p class="mt-1 text-muted">This does not change the athlete’s training schedule.</p>
+      @if (error()) {
+        <p role="alert" class="mt-2 text-(--app-error)">{{ error() }}</p>
+      }
+      <form #membershipForm class="mt-3" (submit)="save($event, membershipForm)">
+        <fieldset [disabled]="busy()" class="grid gap-3">
+          <label class="finance-field" for="membership-kind">
+            Membership type
+            <select
+              id="membership-kind"
+              #typeSelect
+              [value]="kind()"
+              (change)="kind.set(typeSelect.value)"
+            >
+              <option value="plan">Standard plan</option>
+              <option value="custom">Custom rate</option>
+              <option value="unconfigured">Unconfigured</option>
+            </select>
+          </label>
+          <label class="finance-field" for="membership-date">
+            Effective from
+            <input
+              type="date"
+              id="membership-date"
+              #dateInput
+              required
+              [min]="record.today"
+              [value]="selectedDate()"
+              (input)="selectedDate.set(dateInput.value)"
+            />
+          </label>
+          @switch (kind()) {
+            @case ('plan') {
+              @if (plans.isLoading()) {
+                <p role="status" class="text-muted">Loading standard plans…</p>
+              } @else if (plans.error()) {
+                <p role="alert" class="text-(--app-error)">{{ plansError() }}</p>
+                <button
+                  type="button"
+                  class="finance-action justify-self-start"
+                  (click)="plans.reload()"
+                >
+                  Reload standard plans
+                </button>
+              } @else if (planOptions().length) {
+                <label class="finance-field" for="membership-plan">
+                  Standard plan
+                  <select
+                    id="membership-plan"
+                    #planPicker
+                    required
+                    [value]="selectedPlan()"
+                    (change)="selectedPlan.set(planPicker.value)"
+                  >
+                    <option value="">Choose a plan</option>
+                    @for (plan of planOptions(); track plan.id) {
+                      <option [value]="plan.id">{{ plan.name }}</option>
+                    }
+                  </select>
+                </label>
+                @if (selectedRate(); as rate) {
+                  <p class="text-muted">
+                    Monthly rate on that date:
+                    <strong class="text-foreground tabular-nums">{{
+                      rate.amount | currency: 'COP' : 'code' : '1.0-2'
+                    }}</strong>
+                  </p>
+                } @else if (selectedPlan() && selectedDate()) {
+                  <p class="text-(--app-warning)">This plan has no rate on the chosen date.</p>
+                }
+              } @else {
+                <p class="text-muted">No standard plans are available for assignment.</p>
+              }
+            }
+            @case ('custom') {
+              <label class="finance-field" for="membership-amount">
+                Custom monthly rate (COP)
+                <input
+                  type="number"
+                  id="membership-amount"
+                  name="amount"
+                  inputmode="decimal"
+                  min="0.01"
+                  max="999999999999.99"
+                  step="0.01"
+                  required
+                />
+              </label>
+            }
+            @case ('unconfigured') {
+              <p class="text-muted">
+                No recurring rate will apply from this date unless a later membership is scheduled.
+              </p>
+            }
+          }
+        </fieldset>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button
+            type="submit"
+            class="finance-action finance-primary"
+            [disabled]="busy() || (kind() === 'plan' && !selectedRate())"
+          >
+            Save membership
+          </button>
+          <button type="button" class="finance-action" [disabled]="busy()" (click)="closeEditor()">
+            Cancel
+          </button>
+        </div>
+        @if (busy()) {
+          <p role="status" class="mt-2 text-muted">Saving membership…</p>
+        }
+      </form>
+    }
+
+    @if (assignmentHistory().length) {
+      <details class="mt-4 border-t border-(--app-edge) pt-2">
+        <summary class="cursor-pointer py-2 font-medium">
+          Membership history and scheduled changes
+        </summary>
+        <ul class="divide-y divide-(--app-edge)">
+          @for (change of assignmentHistory(); track change.effectiveFrom) {
+            <li class="flex flex-wrap items-start justify-between gap-2 py-2">
+              <div class="min-w-0">
+                <p class="font-medium wrap-anywhere">
+                  {{
+                    change.planName ?? (change.kind === 'custom' ? 'Custom rate' : 'Unconfigured')
+                  }}
+                </p>
+                <time class="text-muted" [attr.datetime]="change.effectiveFrom">{{
+                  change.effectiveFrom | date: 'mediumDate' : 'UTC'
+                }}</time>
+                @if (change.effectiveFrom > record.today) {
+                  <span class="ms-2 text-muted">Scheduled</span>
+                }
+              </div>
+              @if (change.amount !== null) {
+                <span class="font-medium tabular-nums">{{
+                  change.amount | currency: 'COP' : 'code' : '1.0-2'
+                }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </details>
+    }
+  } @else if (membership.error()) {
+    <p role="alert" class="text-(--app-error)">{{ loadError() }}</p>
+    <button type="button" class="finance-action mt-3" (click)="membership.reload()">
+      Try again
+    </button>
+  } @else {
+    <p role="status" class="text-muted">Loading financial membership…</p>
+  }
+</section>

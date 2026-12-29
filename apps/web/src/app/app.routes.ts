@@ -18,6 +18,17 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', component: Overview, title: 'Overview | Sports Manager' },
       {
+        path: 'finances',
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'plans' },
+          {
+            path: 'plans',
+            loadComponent: () => import('./finances/plans').then((module) => module.PlansPage),
+            title: 'Membership plans | Sports Manager',
+          },
+        ],
+      },
+      {
         path: 'members',
         children: [
           {
