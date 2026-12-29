@@ -102,7 +102,10 @@
           <dl class="member-data member-fields">
             <div>
               <dt>Document</dt>
-              <dd>{{ athlete.documentType }} {{ athlete.documentNumber }}</dd>
+              <dd>
+                {{ athlete.documentType ?? athlete.legacyDocumentType }}
+                {{ athlete.documentNumber }}
+              </dd>
             </div>
             <div>
               <dt>Date of birth</dt>
@@ -153,71 +156,63 @@
         }
       </div>
       <div class="grid min-w-0 content-start gap-4">
-        <section class="member-panel member-panel-padding" aria-labelledby="profile-guardians">
+        <section class="member-panel member-panel-padding" aria-labelledby="profile-related">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 id="profile-guardians" class="text-xl font-semibold tracking-tight">Guardians</h2>
+            <h2 id="profile-related" class="text-xl font-semibold tracking-tight">
+              Related contacts
+            </h2>
             <a class="member-text-button" [routerLink]="['/members', athlete.id, 'edit']"
               >Manage links</a
             >
           </div>
           <ul class="grid gap-3">
-            @for (link of athlete.guardians; track link.guardian.id) {
+            @for (link of athlete.contacts; track link.contact.id) {
               <li
                 class="member-inset min-w-0 rounded-control border border-(--app-edge) p-3 wrap-anywhere"
               >
                 <p class="font-semibold">
-                  {{ link.guardian.firstNames }} {{ link.guardian.lastNames }}
+                  {{ link.contact.firstNames }} {{ link.contact.lastNames }}
                 </p>
-                <p class="text-muted">{{ link.relationship }} · {{ link.guardian.phone }}</p>
-                @if (link.guardian.email) {
-                  <p class="text-muted">{{ link.guardian.email }}</p>
-                }
-                @if (link.isPrimaryContact || link.isResponsibleForPayment) {
-                  <p class="mt-2 flex flex-wrap gap-2 text-meta">
-                    @if (link.isPrimaryContact) {
-                      <span class="member-status">Primary contact</span>
-                    }
-                    @if (link.isResponsibleForPayment) {
-                      <span class="member-status">Payment contact</span>
-                    }
+                <p class="text-muted">
+                  {{ link.relationship ? link.relationship + ' · ' : '' }}{{ link.contact.phone }}
+                </p>
+                @if (
+                  link.legacyEmergencyRelationship &&
+                  link.legacyEmergencyRelationship !== link.relationship
+                ) {
+                  <p class="text-muted">
+                    Previous emergency relationship: {{ link.legacyEmergencyRelationship }}
                   </p>
                 }
+                @if (link.contact.email) {
+                  <p class="text-muted">{{ link.contact.email }}</p>
+                }
+                <p class="mt-2 flex flex-wrap gap-2 text-meta">
+                  @if (link.isGuardian) {
+                    <span class="member-status">Guardian</span>
+                  }
+                  @if (link.isPrimaryContact) {
+                    <span class="member-status">Primary contact</span>
+                  }
+                  @if (link.isResponsibleForPayment) {
+                    <span class="member-status">Payment contact</span>
+                  }
+                  @if (link.isEmergencyContact) {
+                    <span class="member-status">Emergency contact</span>
+                  }
+                </p>
                 <a
                   class="member-text-button mt-1"
-                  [routerLink]="['/members', athlete.id, 'guardians', link.guardian.id, 'edit']"
-                  >Edit guardian details</a
+                  [routerLink]="['/members', athlete.id, 'contacts', link.contact.id, 'edit']"
+                  >Edit contact details</a
                 >
               </li>
             } @empty {
-              <li class="text-muted">No guardians linked.</li>
+              <li class="text-muted">No related contacts linked.</li>
             }
           </ul>
         </section>
-        <section class="member-panel member-panel-padding" aria-labelledby="profile-emergency">
-          <h2 id="profile-emergency" class="mb-3 text-xl font-semibold tracking-tight">
-            Emergency contact
-          </h2>
-          @if (athlete.emergencyContact; as contact) {
-            <dl class="member-data member-fields">
-              <div>
-                <dt>Name</dt>
-                <dd>{{ contact.name }}</dd>
-              </div>
-              <div>
-                <dt>Phone</dt>
-                <dd>{{ contact.phone }}</dd>
-              </div>
-              @if (contact.relationship) {
-                <div>
-                  <dt>Relationship</dt>
-                  <dd>{{ contact.relationship }}</dd>
-                </div>
-              }
-            </dl>
-          } @else {
-            <p class="text-muted">No emergency contact recorded.</p>
-          }
-        </section>
+        <app-athlete-schedule [athleteId]="athlete.id" />
       </div>
     </div>
   }

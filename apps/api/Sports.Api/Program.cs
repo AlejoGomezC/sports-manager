@@ -11,6 +11,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddPersistence(builder.Configuration.GetConnectionString("SportsDatabase"));
 AuthEndpoints.AddAuthentication(builder);
 MemberStore.Register(builder.Services);
+MemberDirectoryStore.Register(builder.Services);
 
 if (builder.Environment.IsDevelopment())
 {

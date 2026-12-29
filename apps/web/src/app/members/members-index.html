@@ -1,37 +1,252 @@
 <div class="member-page">
-  <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
+  <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <h1 tabindex="-1" data-page-heading class="member-heading text-page-title font-semibold">
       Members
     </h1>
     <a class="member-button member-primary" routerLink="/members/new">Register athlete</a>
   </header>
+  @if (counts().length) {
+    <dl class="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      @for (count of counts(); track count.label) {
+        <div class="member-panel min-w-0 p-4">
+          <dt class="text-muted">{{ count.label }}</dt>
+          <dd class="mt-1 text-2xl font-semibold tabular-nums">{{ count.value | number }}</dd>
+        </div>
+      }
+    </dl>
+  }
+  <section class="member-panel member-panel-padding mb-4" aria-labelledby="directory-filters">
+    <h2 id="directory-filters" class="mb-4 text-xl font-semibold tracking-tight">
+      Search and filters
+    </h2>
+    <form #filters class="grid gap-4" (submit)="search($event, filters)">
+      <label class="member-field" for="directory-search">
+        Search members
+        <input
+          id="directory-search"
+          name="q"
+          type="search"
+          maxlength="150"
+          aria-describedby="directory-search-hint"
+        />
+      </label>
+      <p id="directory-search-hint" class="-mt-2 text-muted">
+        Search by athlete name, document, email, phone, or guardian name.
+      </p>
+      <div class="member-fields">
+        <label class="member-field" for="directory-status">
+          Status
+          <select id="directory-status" name="status">
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </label>
+        <label class="member-field" for="directory-age">
+          Age
+          <select id="directory-age" name="age">
+            <option value="">All ages</option>
+            <option value="minor">Under 18</option>
+            <option value="adult">Adults</option>
+          </select>
+        </label>
+        <label class="member-field" for="directory-document">
+          Document type
+          <select id="directory-document" name="documentType">
+            <option value="">All document types</option>
+            @for (type of documentTypes; track type.code) {
+              <option [value]="type.code">{{ type.code }} — {{ type.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="member-field" for="directory-sort">
+          Sort by
+          <select id="directory-sort" name="sort">
+            <option value="name">Name (A–Z)</option>
+            <option value="name-desc">Name (Z–A)</option>
+            <option value="enrollment-desc">Newest enrollment</option>
+            <option value="enrollment">Oldest enrollment</option>
+            <option value="age">Youngest first</option>
+            <option value="age-desc">Oldest first</option>
+          </select>
+        </label>
+        <label class="member-field" for="enrolled-from"
+          >Enrolled from <input id="enrolled-from" name="enrolledFrom" type="date"
+        /></label>
+        <label class="member-field" for="enrolled-to"
+          >Enrolled through <input id="enrolled-to" name="enrolledTo" type="date"
+        /></label>
+      </div>
+      <details class="member-inset rounded-control border border-(--app-edge) px-4">
+        <summary class="min-h-(--app-touch-target) cursor-pointer py-3 font-semibold">
+          Training filters
+        </summary>
+        <div class="grid gap-4 pb-4">
+          <label class="member-field" for="directory-schedule">
+            Schedule
+            <select
+              #classification
+              id="directory-schedule"
+              name="schedule"
+              (change)="noSchedule.set(classification.value === 'none')"
+            >
+              <option value="">All schedules</option>
+              @for (option of scheduleOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+          <fieldset [disabled]="noSchedule()">
+            <legend class="font-medium">Training days</legend>
+            <div class="flex flex-wrap gap-x-4">
+              @for (day of trainingDays; track day.value) {
+                <label class="inline-flex min-h-(--app-touch-target) items-center gap-2">
+                  <input type="checkbox" name="days" [value]="day.value" /> {{ day.short }}
+                </label>
+              }
+            </div>
+            <div class="member-fields">
+              <label class="member-field" for="training-from"
+                >Training from <input id="training-from" name="trainingFrom" type="time"
+              /></label>
+              <label class="member-field" for="training-to"
+                >Training until <input id="training-to" name="trainingTo" type="time"
+              /></label>
+            </div>
+          </fieldset>
+        </div>
+      </details>
+      @if (filterError()) {
+        <p role="alert" class="text-(--app-error)">{{ filterError() }}</p>
+      }
+      <div class="flex flex-wrap gap-3">
+        <button class="member-button member-primary" type="submit">Apply filters</button>
+        <button class="member-button" type="button" (click)="reset(filters)">Clear filters</button>
+      </div>
+    </form>
+  </section>
   <section class="member-panel member-panel-padding" aria-labelledby="athletes-heading">
-    <h2 id="athletes-heading" class="text-xl font-semibold tracking-tight">Athlete profiles</h2>
-    @if (athletes.error()) {
-      <p role="alert" class="mt-3 text-(--app-error)">Athlete profiles could not be loaded.</p>
-      <button class="member-button mt-3" type="button" (click)="athletes.reload()">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 id="athletes-heading" class="text-xl font-semibold tracking-tight">Athletes</h2>
+      @if (directory.hasValue()) {
+        <p role="status" class="text-muted">
+          {{ directory.value().totalMatches | number }} matches
+        </p>
+      }
+    </div>
+    @if (updateMessage()) {
+      <p class="mt-2 text-(--app-success)" role="status">{{ updateMessage() }}</p>
+    }
+    @if (updateError()) {
+      <p class="mt-2 text-(--app-error)" role="alert">{{ updateError() }}</p>
+    }
+    @if (directory.error()) {
+      <p role="alert" class="mt-3 text-(--app-error)">
+        Athletes could not be loaded. Check the filters and try again.
+      </p>
+      <button class="member-button mt-3" type="button" (click)="directory.reload()">
         Try again
       </button>
-    } @else if (athletes.isLoading()) {
-      <p class="mt-3 text-muted" role="status">Loading profiles…</p>
-    } @else if (athletes.hasValue()) {
-      <ul class="mt-3 divide-y divide-(--app-edge)">
-        @for (athlete of athletes.value(); track athlete.id) {
-          <li>
-            <a
-              class="member-profile-link flex min-h-(--app-touch-target) flex-wrap items-center justify-between gap-2 px-3 py-2"
-              [routerLink]="['/members', athlete.id]"
+    } @else if (directory.isLoading()) {
+      <p class="mt-3 text-muted" role="status">Loading athletes…</p>
+    } @else if (directory.hasValue()) {
+      @let page = directory.value();
+      @if (page.items.length) {
+        <div
+          class="member-table-wrap mt-3"
+          role="region"
+          aria-label="Athlete results; scroll horizontally on narrow screens"
+          tabindex="0"
+        >
+          <table class="member-table">
+            <thead>
+              <tr>
+                <th scope="col">Athlete</th>
+                <th scope="col">Document</th>
+                <th scope="col">Age</th>
+                <th scope="col">Enrolled</th>
+                <th scope="col">Training</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (athlete of page.items; track athlete.id) {
+                <tr>
+                  <th scope="row">
+                    <a class="member-text-button" [routerLink]="['/members', athlete.id]"
+                      >{{ athlete.firstNames }} {{ athlete.lastNames }}</a
+                    >
+                  </th>
+                  <td>{{ athlete.documentType }} {{ athlete.documentNumber }}</td>
+                  <td class="text-right tabular-nums">{{ athlete.age }}</td>
+                  <td>{{ athlete.enrollmentDate | date: 'mediumDate' : 'UTC' }}</td>
+                  <td>
+                    {{ labelForSchedule(athlete.classification) }}
+                    @if (athlete.frequency) {
+                      <span class="block text-muted"
+                        >{{ athlete.frequency }} slots · {{ duration(athlete.totalMinutes) }} /
+                        week</span
+                      >
+                    }
+                  </td>
+                  <td>
+                    <span
+                      class="member-status"
+                      [class.member-status-active]="athlete.status === 'active'"
+                      >{{ athlete.status }}</span
+                    >
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="member-text-button"
+                      [disabled]="pending() !== null"
+                      (click)="toggleStatus(athlete)"
+                      [attr.aria-label]="
+                        (athlete.status === 'active' ? 'Deactivate ' : 'Reactivate ') +
+                        athlete.firstNames +
+                        ' ' +
+                        athlete.lastNames
+                      "
+                    >
+                      {{ athlete.status === 'active' ? 'Deactivate' : 'Reactivate' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="mt-3 text-muted">No athletes match these filters.</p>
+      }
+      @if (totalPages() > 1 || page.page > 1) {
+        <nav
+          class="mt-4 flex flex-wrap items-center justify-between gap-3"
+          aria-label="Members pagination"
+        >
+          <p class="text-muted">Page {{ page.page }} of {{ totalPages() }}</p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              class="member-button"
+              type="button"
+              [disabled]="page.page <= 1"
+              (click)="setPage(page.page - 1)"
             >
-              <span class="min-w-0 font-semibold wrap-anywhere"
-                >{{ athlete.firstNames }} {{ athlete.lastNames }}</span
-              >
-              <span class="text-muted capitalize">{{ athlete.status }}</span>
-            </a>
-          </li>
-        } @empty {
-          <li class="py-3 text-muted">No athletes registered yet.</li>
-        }
-      </ul>
+              Previous
+            </button>
+            <button
+              class="member-button"
+              type="button"
+              [disabled]="page.page >= totalPages()"
+              (click)="setPage(page.page + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
+      }
     }
   </section>
 </div>

@@ -1,0 +1,37 @@
+.member-table-wrap {
+  overflow-x: auto;
+}
+
+.member-table {
+  inline-size: 100%;
+  min-inline-size: 42rem;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.member-table :is(th, td) {
+  border-block-end: 1px solid var(--app-edge);
+  padding: 0.625rem var(--app-space-compact);
+  vertical-align: middle;
+}
+
+.member-table thead th {
+  background: var(--app-panel-inset);
+  color: var(--app-muted);
+  font-weight: 600;
+}
+
+.member-table tr > :first-child {
+  min-inline-size: 9rem;
+}
+
+.member-table tbody th {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.member-table-wrap:focus-visible,
+.member-page summary:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}

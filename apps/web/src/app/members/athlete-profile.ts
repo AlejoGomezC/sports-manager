@@ -3,11 +3,12 @@ import { Component, DestroyRef, computed, inject, input, signal } from '@angular
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
+import { AthleteSchedule } from './athlete-schedule';
 import { MembersApi, memberError } from './members-api';
 
 @Component({
   selector: 'app-athlete-profile',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, AthleteSchedule],
   templateUrl: './athlete-profile.html',
   styleUrl: './members.css',
 })

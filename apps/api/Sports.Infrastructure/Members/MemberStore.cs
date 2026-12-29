@@ -1,3 +1,4 @@
+using System.Data;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,9 +11,10 @@ namespace Sports.Infrastructure.Members;
 /// <summary>Operations on athlete profiles and shared guardian records.</summary>
 public sealed class MemberStore
 {
-    private static readonly Expression<Func<Guardian, GuardianRecord>> GuardianProjection = guardian =>
-        new GuardianRecord(guardian.Id, guardian.FirstNames, guardian.LastNames, guardian.DocumentType,
-            guardian.DocumentNumber, guardian.Phone, guardian.Email);
+    private static readonly Expression<Func<RelatedContact, RelatedContactRecord>> ContactProjection = contact =>
+        new RelatedContactRecord(contact.Id, contact.FirstNames, contact.LastNames, contact.DocumentType,
+            contact.DocumentNumber, contact.Phone, contact.Email, contact.LegacyDocumentType,
+            contact.AthleteLinks.Any(link => link.IsGuardian));
 
     private readonly SportsDbContext db;
 
@@ -37,63 +39,79 @@ public sealed class MemberStore
                 athlete.Id, athlete.FirstNames, athlete.LastNames, athlete.DocumentType, athlete.DocumentNumber,
                 athlete.DateOfBirth, athlete.EnrollmentDate, athlete.Status, athlete.Sex, athlete.Email,
                 athlete.Phone, athlete.Address, athlete.DominantHand, athlete.Notes,
-                athlete.EmergencyName == null ? null :
-                    new EmergencyContact(athlete.EmergencyName, athlete.EmergencyPhone, athlete.EmergencyRelationship),
-                athlete.Guardians.OrderByDescending(link => link.IsPrimaryContact)
-                    .ThenBy(link => link.Guardian.LastNames).ThenBy(link => link.Guardian.FirstNames)
-                    .ThenBy(link => link.GuardianId)
-                    .Select(link => new GuardianLink(
-                        new GuardianRecord(link.GuardianId, link.Guardian.FirstNames, link.Guardian.LastNames,
-                            link.Guardian.DocumentType, link.Guardian.DocumentNumber, link.Guardian.Phone, link.Guardian.Email),
-                        link.Relationship, link.IsPrimaryContact, link.IsResponsibleForPayment)).ToList(),
-                0, athlete.Photo != null))
+                athlete.Contacts.OrderByDescending(link => link.IsPrimaryContact)
+                    .ThenBy(link => link.Contact.LastNames).ThenBy(link => link.Contact.FirstNames)
+                    .ThenBy(link => link.ContactId)
+                    .Select(link => new ContactLink(
+                        new RelatedContactRecord(link.ContactId, link.Contact.FirstNames, link.Contact.LastNames,
+                            link.Contact.DocumentType, link.Contact.DocumentNumber, link.Contact.Phone, link.Contact.Email,
+                            link.Contact.LegacyDocumentType, link.Contact.AthleteLinks.Any(item => item.IsGuardian)),
+                        link.Relationship, link.IsGuardian, link.IsPrimaryContact, link.IsResponsibleForPayment,
+                        link.IsEmergencyContact, link.LegacyEmergencyRelationship)).ToList(),
+                0, athlete.Photo != null, athlete.LegacyDocumentType))
             .SingleOrDefaultAsync(cancellationToken);
 
         return profile is null ? null : profile with { Age = MemberRules.AgeOn(profile.DateOfBirth, today) };
     }
 
-    /// <summary>Lists reusable guardian records.</summary>
-    public async Task<IReadOnlyList<GuardianRecord>> ListGuardiansAsync(CancellationToken cancellationToken) =>
-        await db.Set<Guardian>().AsNoTracking().OrderBy(guardian => guardian.LastNames)
-            .ThenBy(guardian => guardian.FirstNames).ThenBy(guardian => guardian.Id)
-            .Select(GuardianProjection).ToListAsync(cancellationToken);
+    /// <summary>Lists reusable related contacts.</summary>
+    public async Task<IReadOnlyList<RelatedContactRecord>> ListContactsAsync(CancellationToken cancellationToken) =>
+        await db.Set<RelatedContact>().AsNoTracking().OrderBy(contact => contact.LastNames)
+            .ThenBy(contact => contact.FirstNames).ThenBy(contact => contact.Id)
+            .Select(ContactProjection).ToListAsync(cancellationToken);
 
-    /// <summary>Finds an individual guardian record.</summary>
-    public Task<GuardianRecord?> FindGuardianAsync(Guid id, CancellationToken cancellationToken) =>
-        db.Set<Guardian>().AsNoTracking().Where(guardian => guardian.Id == id)
-            .Select(GuardianProjection).SingleOrDefaultAsync(cancellationToken);
+    /// <summary>Finds an individual related contact.</summary>
+    public Task<RelatedContactRecord?> FindContactAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<RelatedContact>().AsNoTracking().Where(contact => contact.Id == id)
+            .Select(ContactProjection).SingleOrDefaultAsync(cancellationToken);
 
-    /// <summary>Creates or updates an athlete and the entire guardian relationship set together.</summary>
-    public async Task<MemberWriteResult> SaveAthleteAsync(
-        Guid? id, AthleteInput input, CancellationToken cancellationToken)
+    /// <summary>Creates or updates an athlete and their related contact links atomically.</summary>
+    public Task<MemberWriteResult> SaveAthleteAsync(Guid? id, AthleteInput input, CancellationToken cancellationToken) =>
+        SaveAsync(() => ApplyAthleteAsync(id, input, cancellationToken), cancellationToken);
+
+    /// <summary>Creates or edits one shared contact without changing relationship-specific roles.</summary>
+    public Task<MemberWriteResult> SaveContactAsync(Guid? id, RelatedContactInput input, CancellationToken cancellationToken) =>
+        SaveAsync(() => ApplyContactAsync(id, input, cancellationToken), cancellationToken);
+
+    private async Task<MemberWriteResult> ApplyAthleteAsync(Guid? id, AthleteInput input, CancellationToken cancellationToken)
     {
-        var athlete = await LoadAthleteAsync(id, cancellationToken);
+        var athlete = id is { } existing
+            ? await db.Set<Athlete>().Include(item => item.Contacts)
+                .SingleOrDefaultAsync(item => item.Id == existing, cancellationToken)
+            : new Athlete { Id = Guid.NewGuid() };
         if (athlete is null)
         {
             return new(MemberWriteStatus.NotFound);
         }
 
-        var inputs = (input.Guardians ?? []).Cast<GuardianLinkInput>().ToList();
-        var guardians = await LoadGuardiansAsync(inputs, cancellationToken);
-        if (guardians is null)
+        var inputs = (input.Contacts ?? []).Cast<ContactLinkInput>().ToArray();
+        var ids = inputs.Where(link => link.ContactId.HasValue).Select(link => link.ContactId!.Value).ToArray();
+        var people = await db.Set<RelatedContact>().Where(contact => ids.Contains(contact.Id))
+            .ToDictionaryAsync(contact => contact.Id, cancellationToken);
+        if (people.Count != ids.Length)
         {
-            return new(MemberWriteStatus.GuardiansNotFound);
+            return new(MemberWriteStatus.ContactsNotFound);
         }
 
         athlete.Apply(input);
-        var links = athlete.Guardians.ToDictionary(link => link.GuardianId);
+        var links = athlete.Contacts.ToDictionary(link => link.ContactId);
         foreach (var linkInput in inputs)
         {
-            var guardian = ResolveGuardian(linkInput, guardians);
-            var link = links.GetValueOrDefault(guardian.Id);
+            var contact = ResolveContact(linkInput, people);
+            var link = links.GetValueOrDefault(contact.Id);
+            if (linkInput.IsGuardian && !CanLinkAsGuardian(contact, link))
+            {
+                return new(MemberWriteStatus.GuardianDocumentRequired);
+            }
+
             if (link is null)
             {
-                link = new AthleteGuardian { AthleteId = athlete.Id, GuardianId = guardian.Id, Guardian = guardian };
-                athlete.Guardians.Add(link);
+                link = new AthleteContact { AthleteId = athlete.Id, ContactId = contact.Id, Contact = contact };
+                athlete.Contacts.Add(link);
             }
             else
             {
-                links.Remove(guardian.Id);
+                links.Remove(contact.Id);
             }
 
             link.Apply(linkInput);
@@ -105,29 +123,44 @@ public sealed class MemberStore
             db.Add(athlete);
         }
 
-        return await SaveAsync(athlete.Id, cancellationToken);
+        return new(MemberWriteStatus.Saved, athlete.Id);
     }
 
-    /// <summary>Creates or edits shared guardian identity and contact details.</summary>
-    public async Task<MemberWriteResult> SaveGuardianAsync(
-        Guid? id, GuardianInput input, CancellationToken cancellationToken)
+    private async Task<MemberWriteResult> ApplyContactAsync(
+        Guid? id, RelatedContactInput input, CancellationToken cancellationToken)
     {
-        var guardian = id is { } existing
-            ? await db.Set<Guardian>().SingleOrDefaultAsync(item => item.Id == existing, cancellationToken)
-            : new Guardian { Id = Guid.NewGuid() };
-        if (guardian is null)
+        var contact = id is { } existing
+            ? await db.Set<RelatedContact>().SingleOrDefaultAsync(item => item.Id == existing, cancellationToken)
+            : new RelatedContact { Id = Guid.NewGuid() };
+        if (contact is null)
         {
             return new(MemberWriteStatus.NotFound);
         }
 
-        guardian.Apply(input);
-        if (id is null)
+        // This read and the related-contact writes share a serializable transaction,
+        // so adding a guardian link cannot race with removing the required document.
+        var isGuardian = id.HasValue && await db.Set<AthleteContact>().AnyAsync(
+            link => link.ContactId == id && link.IsGuardian, cancellationToken);
+        var errors = MemberRules.ValidateContact(input, isGuardian);
+        if (errors.Count != 0)
         {
-            db.Add(guardian);
+            return new(MemberWriteStatus.InvalidContact, Errors: errors);
         }
 
-        return await SaveAsync(guardian.Id, cancellationToken);
+        contact.Apply(input);
+        if (id is null)
+        {
+            db.Add(contact);
+        }
+
+        return new(MemberWriteStatus.Saved, contact.Id);
     }
+
+    private static bool CanLinkAsGuardian(RelatedContact contact, AthleteContact? previousLink) =>
+        !string.IsNullOrWhiteSpace(contact.LastNames) &&
+        !string.IsNullOrWhiteSpace(contact.DocumentNumber) &&
+        (MemberRules.IsDocumentType(contact.DocumentType) ||
+            (previousLink?.IsGuardian == true && contact.LegacyDocumentType is not null));
 
     /// <summary>Gets a photo separately from the profile and list.</summary>
     public Task<ProfilePhoto?> FindPhotoAsync(Guid id, CancellationToken cancellationToken) =>
@@ -156,49 +189,48 @@ public sealed class MemberStore
         return true;
     }
 
-    private Task<Athlete?> LoadAthleteAsync(Guid? id, CancellationToken cancellationToken) =>
-        id is { } existing
-            ? db.Set<Athlete>().Include(athlete => athlete.Guardians).ThenInclude(link => link.Guardian)
-                .SingleOrDefaultAsync(athlete => athlete.Id == existing, cancellationToken)
-            : Task.FromResult<Athlete?>(new Athlete { Id = Guid.NewGuid() });
-
-    private async Task<Dictionary<Guid, Guardian>?> LoadGuardiansAsync(
-        List<GuardianLinkInput> links, CancellationToken cancellationToken)
+    private RelatedContact ResolveContact(ContactLinkInput input, Dictionary<Guid, RelatedContact> contacts)
     {
-        var ids = links.Where(link => link.GuardianId.HasValue).Select(link => link.GuardianId!.Value).ToArray();
-        var guardians = await db.Set<Guardian>().Where(guardian => ids.Contains(guardian.Id))
-            .ToDictionaryAsync(guardian => guardian.Id, cancellationToken);
-        return guardians.Count == ids.Length ? guardians : null;
-    }
-
-    private Guardian ResolveGuardian(GuardianLinkInput input, Dictionary<Guid, Guardian> guardians)
-    {
-        if (input.GuardianId is { } id)
+        if (input.ContactId is { } id)
         {
-            return guardians[id];
+            return contacts[id];
         }
 
-        var guardian = new Guardian { Id = Guid.NewGuid() };
-        guardian.Apply(input.Guardian!);
-        db.Add(guardian);
-        return guardian;
+        var contact = new RelatedContact { Id = Guid.NewGuid() };
+        contact.Apply(input.Contact!);
+        db.Add(contact);
+        return contact;
     }
 
-    private async Task<MemberWriteResult> SaveAsync(Guid id, CancellationToken cancellationToken)
+    private async Task<MemberWriteResult> SaveAsync(
+        Func<Task<MemberWriteResult>> apply, CancellationToken cancellationToken)
     {
         try
         {
-            await db.SaveChangesAsync(cancellationToken);
-            return new(MemberWriteStatus.Saved, id);
+            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+            var result = await apply();
+            if (result.Status == MemberWriteStatus.Saved)
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            return result;
         }
         catch (DbUpdateConcurrencyException)
         {
             return new(MemberWriteStatus.Conflict);
         }
-        catch (DbUpdateException exception) when (
-            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException postgres && IsConflict(postgres))
+        {
+            return new(MemberWriteStatus.Conflict);
+        }
+        catch (PostgresException exception) when (IsConflict(exception))
         {
             return new(MemberWriteStatus.Conflict);
         }
     }
+
+    private static bool IsConflict(PostgresException exception) =>
+        exception.SqlState is PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.SerializationFailure;
 }

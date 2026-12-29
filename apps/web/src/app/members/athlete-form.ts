@@ -3,12 +3,19 @@ import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
-  GuardianDraft,
-  GuardianLinks,
-  existingGuardianDraft,
-  guardianLinkInput,
-} from './guardian-links';
-import { AthleteInput, AthleteProfile, MembersApi, field, memberError } from './members-api';
+  ContactDraft,
+  ContactLinks,
+  existingContactDraft,
+  contactLinkInput,
+} from './contact-links';
+import {
+  AthleteInput,
+  AthleteProfile,
+  MembersApi,
+  documentTypes,
+  field,
+  memberError,
+} from './members-api';
 
 function clubDate(): string {
   const parts = new Intl.DateTimeFormat('en', {
@@ -37,7 +44,7 @@ function ageOn(birthday: string, today: string): number | null {
 
 @Component({
   selector: 'app-athlete-form',
-  imports: [RouterLink, GuardianLinks],
+  imports: [RouterLink, ContactLinks],
   templateUrl: './athlete-form.html',
   styleUrl: './members.css',
 })
@@ -47,13 +54,14 @@ export class AthleteForm {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly id = input<string>();
+  protected readonly documentTypes = documentTypes;
   protected readonly today = clubDate();
   protected readonly profile = rxResource({
     params: () => this.id(),
     stream: ({ params }) => this.api.athlete(params),
   });
-  protected readonly choices = rxResource({ stream: () => this.api.guardians() });
-  protected readonly guardianLinks = signal<GuardianDraft[] | undefined>(undefined);
+  protected readonly choices = rxResource({ stream: () => this.api.contacts() });
+  protected readonly contactLinks = signal<ContactDraft[] | undefined>(undefined);
   protected readonly birthday = signal<string | undefined>(undefined);
   protected readonly age = computed(() =>
     ageOn(this.birthday() ?? this.loadedProfile()?.dateOfBirth ?? '', this.today),
@@ -63,7 +71,7 @@ export class AthleteForm {
     return age !== null && age < 18;
   });
   protected readonly links = computed(
-    () => this.guardianLinks() ?? this.loadedProfile()?.guardians.map(existingGuardianDraft) ?? [],
+    () => this.contactLinks() ?? this.loadedProfile()?.contacts.map(existingContactDraft) ?? [],
   );
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -76,7 +84,7 @@ export class AthleteForm {
     const values = new FormData(form);
     const status = field(values, 'status');
     const input = this.buildInput(values, status === 'inactive' ? 'inactive' : 'active');
-    if (this.isMinor() && !input.guardians.length) {
+    if (this.isMinor() && !input.contacts.some((link) => link.isGuardian)) {
       this.showError('Add at least one guardian for an athlete under 18.', summary);
       return;
     }
@@ -106,10 +114,6 @@ export class AthleteForm {
 
   private buildInput(values: FormData, status: AthleteInput['status']): AthleteInput {
     const optional = (key: string) => field(values, key) || null;
-    const contactName = field(values, 'emergencyName');
-    const contactPhone = field(values, 'emergencyPhone');
-    const contactRelationship = optional('emergencyRelationship');
-
     return {
       firstNames: field(values, 'firstNames'),
       lastNames: field(values, 'lastNames'),
@@ -124,11 +128,7 @@ export class AthleteForm {
       address: optional('address'),
       dominantHand: optional('dominantHand'),
       notes: optional('notes'),
-      emergencyContact:
-        contactName || contactPhone || contactRelationship
-          ? { name: contactName, phone: contactPhone, relationship: contactRelationship }
-          : null,
-      guardians: this.links().map(guardianLinkInput),
+      contacts: this.links().map(contactLinkInput),
     };
   }
 }

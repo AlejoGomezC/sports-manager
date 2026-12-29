@@ -13,7 +13,7 @@ assert.ok(
 const password = readFileSync(passwordFile, "utf8");
 const base = "/api/members";
 const athleteUrl = (id) => `${base}/athletes/${id}`;
-const guardianUrl = (id) => `${base}/guardians/${id}`;
+const guardianUrl = (id) => `${base}/contacts/${id}`;
 
 function requestClient() {
   const cookies = new Map();
@@ -64,7 +64,7 @@ function athlete(documentNumber, fields = {}) {
   return {
     firstNames: "Isabel",
     lastNames: "Torres",
-    documentType: "passport",
+    documentType: "PP",
     documentNumber,
     dateOfBirth: "1991-01-15",
     enrollmentDate: "2024-08-01",
@@ -77,15 +77,15 @@ function guardian(documentNumber, fields = {}) {
   return {
     firstNames: "Daniela",
     lastNames: "Torres",
-    documentType: "passport",
+    documentType: "PP",
     documentNumber,
     phone: "+57 555 0100",
     ...fields,
   };
 }
 
-function link(guardianId, relationship = "Parent", flags = {}) {
-  return { guardianId, relationship, ...flags };
+function link(contactId, relationship = "Parent", flags = {}) {
+  return { contactId, relationship, isGuardian: true, ...flags };
 }
 
 async function expectStatus(response, expected) {
@@ -104,7 +104,7 @@ test("member routes, photos, and writes reject unauthenticated or missing CSRF r
     `${base}/athletes`,
     athleteUrl(unknown),
     `${athleteUrl(unknown)}/photo`,
-    `${base}/guardians`,
+    `${base}/contacts`,
     guardianUrl(unknown),
   ]) {
     await expectStatus(await anonymous(path), 401);
@@ -139,10 +139,10 @@ test("age validation, normalized uniqueness, shared guardian edits, and atomic r
   const createAthlete = (json) =>
     client(`${base}/athletes`, { method: "POST", headers, json });
   const createGuardian = (json) =>
-    client(`${base}/guardians`, { method: "POST", headers, json });
+    client(`${base}/contacts`, { method: "POST", headers, json });
 
   const missing = await expectStatus(await createAthlete(minor), 400);
-  assert.ok((await missing.json()).errors.guardians);
+  assert.ok((await missing.json()).errors.contacts);
   const badDates = await expectStatus(
     await createAthlete({ ...minor, enrollmentDate: "2000-01-01" }),
     400,
@@ -151,11 +151,11 @@ test("age validation, normalized uniqueness, shared guardian edits, and atomic r
   const missingGuardian = await expectStatus(
     await createAthlete({
       ...minor,
-      guardians: [link(randomUUID())],
+      contacts: [link(randomUUID())],
     }),
     400,
   );
-  assert.ok((await missingGuardian.json()).errors.guardians);
+  assert.ok((await missingGuardian.json()).errors.contacts);
 
   const document = `${fixture}-guardian`;
   const createdGuardian = await expectStatus(
@@ -165,18 +165,25 @@ test("age validation, normalized uniqueness, shared guardian edits, and atomic r
   const shared = await createdGuardian.json();
   await expectStatus(
     await createGuardian(
-      guardian(` ${document.toUpperCase()} `, { documentType: " PASSPORT " }),
+      guardian(` ${document.toUpperCase()} `, { documentType: " pp " }),
     ),
     409,
   );
 
   const adultInput = athlete(`${fixture}-adult`);
+  for (const documentType of ["driver", "passport", null]) {
+    const invalid = await expectStatus(
+      await createAthlete({ ...adultInput, documentType }),
+      400,
+    );
+    assert.ok((await invalid.json()).errors.documentType);
+  }
   const adultResponse = await expectStatus(
     await createAthlete(adultInput),
     201,
   );
   const adult = await adultResponse.json();
-  assert.deepEqual(adult.guardians, []);
+  assert.deepEqual(adult.contacts, []);
   assert.ok(adult.age >= 18);
   await expectStatus(
     await createAthlete({
@@ -186,20 +193,24 @@ test("age validation, normalized uniqueness, shared guardian edits, and atomic r
     409,
   );
 
-  const guardianCount = (await (await client(`${base}/guardians`)).json())
+  const guardianCount = (await (await client(`${base}/contacts`)).json())
     .length;
   const rejected = await expectStatus(
     await createAthlete({
       ...minor,
       documentNumber: adultInput.documentNumber,
-      guardians: [
-        { guardian: guardian(`${fixture}-rollback`), relationship: "Parent" },
+      contacts: [
+        {
+          contact: guardian(`${fixture}-rollback`),
+          relationship: "Parent",
+          isGuardian: true,
+        },
       ],
     }),
     409,
   );
   assert.equal(
-    (await (await client(`${base}/guardians`)).json()).length,
+    (await (await client(`${base}/contacts`)).json()).length,
     guardianCount,
     "No inline guardian should survive a failed athlete write",
   );
@@ -208,26 +219,31 @@ test("age validation, normalized uniqueness, shared guardian edits, and atomic r
   const inline = guardian(`${fixture}-inline`, { firstNames: "Renata" });
   const linked = {
     ...minor,
-    guardians: [
+    contacts: [
       link(shared.id, "Parent", { isPrimaryContact: true }),
-      { guardian: inline, relationship: "Aunt", isResponsibleForPayment: true },
+      {
+        contact: inline,
+        relationship: "Aunt",
+        isGuardian: true,
+        isResponsibleForPayment: true,
+      },
     ],
   };
   const repeatedGuardian = await expectStatus(
     await createAthlete({
       ...minor,
-      guardians: [link(shared.id), link(shared.id, "Sibling")],
+      contacts: [link(shared.id), link(shared.id, "Sibling")],
     }),
     400,
   );
-  assert.ok((await repeatedGuardian.json()).errors.guardians);
+  assert.ok((await repeatedGuardian.json()).errors.contacts);
   const created = await expectStatus(await createAthlete(linked), 201);
   const profile = await created.json();
   assert.ok(profile.age < 18);
-  assert.equal(profile.guardians.length, 2);
+  assert.equal(profile.contacts.length, 2);
   assert.deepEqual(
-    profile.guardians.map((item) => [
-      item.guardian.id === shared.id,
+    profile.contacts.map((item) => [
+      item.contact.id === shared.id,
       item.isPrimaryContact,
       item.isResponsibleForPayment,
     ]),
@@ -247,13 +263,21 @@ test("age validation, normalized uniqueness, shared guardian edits, and atomic r
         address: "12 Example Lane",
         dominantHand: "Left",
         notes: "Fictional training schedule.",
-        emergencyContact: {
-          name: "Sam Torres",
-          phone: "+57 555 0101",
-          relationship: "Sibling",
-        },
-        guardians: [
-          link(shared.id, "Sibling", { isResponsibleForPayment: true }),
+        contacts: [
+          link(shared.id, "Sibling", {
+            isGuardian: false,
+            isEmergencyContact: true,
+            isResponsibleForPayment: true,
+          }),
+          {
+            contact: {
+              firstNames: "Sam",
+              lastNames: "Torres",
+              phone: "+57 555 0101",
+            },
+            relationship: "Sibling",
+            isEmergencyContact: true,
+          },
         ],
       },
     }),
@@ -262,7 +286,38 @@ test("age validation, normalized uniqueness, shared guardian edits, and atomic r
   const editedAdult = await (await client(athleteUrl(adult.id))).json();
   assert.equal(editedAdult.id, adult.id);
   assert.equal(editedAdult.email, "isabel@example.test");
-  assert.equal(editedAdult.emergencyContact.name, "Sam Torres");
+  const emergency = editedAdult.contacts.find(
+    (item) => item.contact.firstNames === "Sam",
+  );
+  assert.ok(emergency.isEmergencyContact);
+  assert.equal(emergency.contact.documentType, null);
+  await expectStatus(
+    await createAthlete({
+      ...minor,
+      contacts: [
+        link(emergency.contact.id, "Sibling", {
+          isGuardian: false,
+          isEmergencyContact: true,
+        }),
+      ],
+    }),
+    400,
+  );
+  await expectStatus(
+    await createAthlete({
+      ...minor,
+      contacts: [link(emergency.contact.id, "Sibling")],
+    }),
+    400,
+  );
+  await expectStatus(
+    await client(guardianUrl(shared.id), {
+      method: "PUT",
+      headers,
+      json: guardian(document, { documentType: null, documentNumber: null }),
+    }),
+    400,
+  );
   const newGuardian = guardian(document, { phone: "+57 555 0199" });
   await expectStatus(
     await client(guardianUrl(shared.id), {
@@ -276,10 +331,13 @@ test("age validation, normalized uniqueness, shared guardian edits, and atomic r
     const response = await expectStatus(await client(athleteUrl(id)), 200);
     assert.equal(response.headers.get("cache-control"), "no-store");
     const result = await response.json();
-    const association = result.guardians.find(
-      (item) => item.guardian.id === shared.id,
+    const association = result.contacts.find(
+      (item) => item.contact.id === shared.id,
     );
-    assert.equal(association.guardian.phone, newGuardian.phone);
+    assert.equal(association.contact.phone, newGuardian.phone);
+    assert.equal(association.isGuardian, id === profile.id);
+    assert.equal(association.isEmergencyContact, id === adult.id);
+    assert.equal(association.contact.hasGuardianRole, true);
     assert.equal(
       association.relationship,
       id === adult.id ? "Sibling" : "Parent",
@@ -290,12 +348,12 @@ test("age validation, normalized uniqueness, shared guardian edits, and atomic r
     await client(athleteUrl(profile.id), {
       method: "PUT",
       headers,
-      json: { ...minor, guardians: [] },
+      json: { ...minor, contacts: [] },
     }),
     400,
   );
   assert.equal(
-    (await (await client(athleteUrl(profile.id))).json()).guardians.length,
+    (await (await client(athleteUrl(profile.id))).json()).contacts.length,
     2,
   );
   await expectStatus(
@@ -304,14 +362,14 @@ test("age validation, normalized uniqueness, shared guardian edits, and atomic r
       headers,
       json: {
         ...minor,
-        guardians: [link(shared.id, "Parent", { isPrimaryContact: true })],
+        contacts: [link(shared.id, "Parent", { isPrimaryContact: true })],
       },
     }),
     200,
   );
   assert.deepEqual(
-    (await (await client(athleteUrl(profile.id))).json()).guardians.map(
-      (item) => item.guardian.id,
+    (await (await client(athleteUrl(profile.id))).json()).contacts.map(
+      (item) => item.contact.id,
     ),
     [shared.id],
   );

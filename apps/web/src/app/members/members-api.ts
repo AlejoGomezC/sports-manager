@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 
@@ -10,32 +10,120 @@ export interface AthleteSummary {
   lastNames: string;
   status: MemberStatus;
 }
-export interface GuardianInput {
+export const documentTypes = [
+  { code: 'RC', label: 'Registro civil de nacimiento' },
+  { code: 'TI', label: 'Tarjeta de identidad' },
+  { code: 'CC', label: 'Cédula de ciudadanía' },
+  { code: 'TE', label: 'Tarjeta de extranjería' },
+  { code: 'CE', label: 'Cédula de extranjería' },
+  { code: 'PP', label: 'Pasaporte' },
+] as const;
+
+export interface ContactInput {
   firstNames: string;
-  lastNames: string;
-  documentType: string;
-  documentNumber: string;
+  lastNames: string | null;
+  documentType: string | null;
+  documentNumber: string | null;
   phone: string;
   email: string | null;
 }
-export interface Guardian extends GuardianInput {
+export interface Contact extends ContactInput {
   id: string;
+  hasGuardianRole: boolean;
+  legacyDocumentType: string | null;
 }
-interface Relationship {
-  relationship: string;
+export interface Responsibilities {
+  relationship: string | null;
+  isGuardian: boolean;
   isPrimaryContact: boolean;
   isResponsibleForPayment: boolean;
+  isEmergencyContact: boolean;
 }
-export type GuardianLinkInput = Relationship &
-  ({ guardianId: string } | { guardian: GuardianInput });
-export interface GuardianLink extends Relationship {
-  guardian: Guardian;
+export type ContactLinkInput = Responsibilities &
+  ({ contactId: string } | { contact: ContactInput });
+export interface ContactLink extends Responsibilities {
+  contact: Contact;
+  legacyEmergencyRelationship: string | null;
 }
-export interface EmergencyContact {
-  name: string;
-  phone: string;
-  relationship: string | null;
+
+export const trainingDays = [
+  { value: 1, label: 'Monday', short: 'Mon' },
+  { value: 2, label: 'Tuesday', short: 'Tue' },
+  { value: 3, label: 'Wednesday', short: 'Wed' },
+  { value: 4, label: 'Thursday', short: 'Thu' },
+  { value: 5, label: 'Friday', short: 'Fri' },
+  { value: 6, label: 'Saturday', short: 'Sat' },
+  { value: 7, label: 'Sunday', short: 'Sun' },
+] as const;
+
+export const scheduleOptions = [
+  { value: 'weekday', label: 'Weekdays only' },
+  { value: 'weekend', label: 'Weekends only' },
+  { value: 'both', label: 'Weekdays and weekends' },
+  { value: 'none', label: 'No schedule' },
+] as const;
+
+export type ScheduleClassification = (typeof scheduleOptions)[number]['value'];
+
+interface TrainingSummary {
+  frequency: number;
+  totalMinutes: number;
+  classification: ScheduleClassification;
 }
+
+export interface TrainingSlot {
+  day: number;
+  start: string;
+  end: string;
+}
+
+export interface TrainingSchedule extends TrainingSummary {
+  slots: TrainingSlot[];
+}
+
+export interface DirectoryAthlete extends AthleteSummary, TrainingSummary {
+  age: number;
+  documentType: string | null;
+  documentNumber: string;
+  enrollmentDate: string;
+}
+
+export interface DirectoryPage {
+  items: DirectoryAthlete[];
+  page: number;
+  pageSize: number;
+  totalMatches: number;
+  counts: { total: number; active: number; inactive: number; under18: number };
+}
+
+export interface DirectoryQuery {
+  q: string;
+  status: string;
+  age: string;
+  documentType: string;
+  enrolledFrom: string;
+  enrolledTo: string;
+  schedule: string;
+  days: number[];
+  trainingFrom: string;
+  trainingTo: string;
+  sort: string;
+  page: number;
+}
+
+export function trainingDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return (
+    [hours ? hours + ' h' : '', remainder ? remainder + ' min' : ''].filter(Boolean).join(' ') ||
+    '0 h'
+  );
+}
+
+export function scheduleLabel(value: ScheduleClassification): string {
+  return scheduleOptions.find((option) => option.value === value)?.label ?? 'No schedule';
+}
+
 export interface AthleteInput {
   firstNames: string;
   lastNames: string;
@@ -50,13 +138,15 @@ export interface AthleteInput {
   address: string | null;
   dominantHand: string | null;
   notes: string | null;
-  emergencyContact: EmergencyContact | null;
-  guardians: GuardianLinkInput[];
+  contacts: ContactLinkInput[];
 }
-export interface AthleteProfile extends Omit<AthleteInput, 'guardians'>, AthleteSummary {
+export interface AthleteProfile
+  extends Omit<AthleteInput, 'contacts' | 'documentType'>, AthleteSummary {
   age: number;
   hasPhoto: boolean;
-  guardians: GuardianLink[];
+  documentType: string | null;
+  legacyDocumentType: string | null;
+  contacts: ContactLink[];
 }
 
 const base = '/api/members';
@@ -65,20 +155,40 @@ const base = '/api/members';
 export class MembersApi {
   private readonly http = inject(HttpClient);
 
-  athletes(): Observable<AthleteSummary[]> {
-    return this.http.get<AthleteSummary[]>(base + '/athletes');
+  directory(query: DirectoryQuery): Observable<DirectoryPage> {
+    let params = new HttpParams();
+    for (const [name, value] of Object.entries(query)) {
+      if (Array.isArray(value)) {
+        for (const day of query.days) params = params.append(name, day);
+      } else if (typeof value === 'string' || typeof value === 'number') {
+        if (value !== '') params = params.set(name, value);
+      }
+    }
+    return this.http.get<DirectoryPage>(base + '/directory', { params });
+  }
+
+  setStatus(id: string, status: MemberStatus): Observable<void> {
+    return this.write<void>('PUT', this.athleteUrl(id) + '/status', { status });
+  }
+
+  schedule(id: string): Observable<TrainingSchedule> {
+    return this.http.get<TrainingSchedule>(this.athleteUrl(id) + '/schedule');
+  }
+
+  saveSchedule(id: string, slots: TrainingSlot[]): Observable<TrainingSchedule> {
+    return this.write<TrainingSchedule>('PUT', this.athleteUrl(id) + '/schedule', { slots });
   }
 
   athlete(id: string): Observable<AthleteProfile> {
     return this.http.get<AthleteProfile>(this.athleteUrl(id));
   }
 
-  guardians(): Observable<Guardian[]> {
-    return this.http.get<Guardian[]>(base + '/guardians');
+  contacts(): Observable<Contact[]> {
+    return this.http.get<Contact[]>(base + '/contacts');
   }
 
-  guardian(id: string): Observable<Guardian> {
-    return this.http.get<Guardian>(base + '/guardians/' + encodeURIComponent(id));
+  contact(id: string): Observable<Contact> {
+    return this.http.get<Contact>(base + '/contacts/' + encodeURIComponent(id));
   }
 
   saveAthlete(input: AthleteInput, id?: string): Observable<AthleteProfile> {
@@ -89,8 +199,8 @@ export class MembersApi {
     );
   }
 
-  saveGuardian(id: string, input: GuardianInput): Observable<Guardian> {
-    return this.write<Guardian>('PUT', base + '/guardians/' + encodeURIComponent(id), input);
+  saveContact(id: string, input: ContactInput): Observable<Contact> {
+    return this.write<Contact>('PUT', base + '/contacts/' + encodeURIComponent(id), input);
   }
 
   photoUrl(id: string): string {
@@ -146,12 +256,12 @@ export function field(data: FormData, key: string): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-export function guardianFields(data: FormData): GuardianInput {
+export function contactFields(data: FormData): ContactInput {
   return {
     firstNames: field(data, 'firstNames'),
-    lastNames: field(data, 'lastNames'),
-    documentType: field(data, 'documentType'),
-    documentNumber: field(data, 'documentNumber'),
+    lastNames: field(data, 'lastNames') || null,
+    documentType: field(data, 'documentType') || null,
+    documentNumber: field(data, 'documentNumber') || null,
     phone: field(data, 'phone'),
     email: field(data, 'email') || null,
   };

@@ -15,6 +15,7 @@ internal static class MemberEndpoints
     internal static void MapMembers(WebApplication app)
     {
         var group = app.MapGroup("/api/members").RequireAuthorization().AddEndpointFilter(ProtectResponseAsync);
+        MemberDirectoryEndpoints.Map(group);
         var athletes = group.MapGroup("/athletes");
         athletes.MapGet("", async (MemberStore store, CancellationToken token) =>
             Results.Ok(await store.ListAthletesAsync(token)));
@@ -25,15 +26,15 @@ internal static class MemberEndpoints
             SaveAthleteAsync(id, input, store, clock, token)).ProtectWrite(MaxProfileRequestBytes);
         MemberPhotoEndpoints.Map(athletes);
 
-        var guardians = group.MapGroup("/guardians");
-        guardians.MapGet("", async (MemberStore store, CancellationToken token) =>
-            Results.Ok(await store.ListGuardiansAsync(token)));
-        guardians.MapGet("/{id:guid}", async (Guid id, MemberStore store, CancellationToken token) =>
-            await store.FindGuardianAsync(id, token) is { } guardian ? Results.Ok(guardian) : Results.NotFound());
-        guardians.MapPost("", (GuardianInput input, MemberStore store, CancellationToken token) =>
-            SaveGuardianAsync(null, input, store, token)).ProtectWrite(MaxProfileRequestBytes);
-        guardians.MapPut("/{id:guid}", (Guid id, GuardianInput input, MemberStore store, CancellationToken token) =>
-            SaveGuardianAsync(id, input, store, token)).ProtectWrite(MaxProfileRequestBytes);
+        var contacts = group.MapGroup("/contacts");
+        contacts.MapGet("", async (MemberStore store, CancellationToken token) =>
+            Results.Ok(await store.ListContactsAsync(token)));
+        contacts.MapGet("/{id:guid}", async (Guid id, MemberStore store, CancellationToken token) =>
+            await store.FindContactAsync(id, token) is { } contact ? Results.Ok(contact) : Results.NotFound());
+        contacts.MapPost("", (RelatedContactInput input, MemberStore store, CancellationToken token) =>
+            SaveContactAsync(null, input, store, token)).ProtectWrite(MaxProfileRequestBytes);
+        contacts.MapPut("/{id:guid}", (Guid id, RelatedContactInput input, MemberStore store, CancellationToken token) =>
+            SaveContactAsync(id, input, store, token)).ProtectWrite(MaxProfileRequestBytes);
     }
 
     internal static void ProtectWrite(this RouteHandlerBuilder builder, int maxRequestBytes) =>
@@ -83,46 +84,42 @@ internal static class MemberEndpoints
         Guid? id, AthleteInput input, MemberStore store, TimeProvider clock, CancellationToken cancellationToken)
     {
         var today = MemberRules.ClubDate(clock.GetUtcNow());
-        var errors = MemberRules.ValidateAthlete(input, today);
-        if (errors.Count != 0)
+        var validation = MemberRules.ValidateAthlete(input, today);
+        if (validation.Count != 0)
         {
-            return Results.ValidationProblem(errors);
+            return Results.ValidationProblem(validation);
         }
 
         var result = await store.SaveAthleteAsync(id, input, cancellationToken);
         if (result.Status != MemberWriteStatus.Saved)
         {
-            return FailedWrite(result.Status);
+            return result.Errors is { } errors ? Results.ValidationProblem(errors) : FailedWrite(result.Status);
         }
 
         var profile = await store.FindAthleteAsync(result.Id, today, cancellationToken);
         return id is null ? Results.Created($"/api/members/athletes/{result.Id}", profile) : Results.Ok(profile);
     }
 
-    private static async Task<IResult> SaveGuardianAsync(
-        Guid? id, GuardianInput input, MemberStore store, CancellationToken cancellationToken)
+    private static async Task<IResult> SaveContactAsync(
+        Guid? id, RelatedContactInput input, MemberStore store, CancellationToken cancellationToken)
     {
-        var errors = MemberRules.ValidateGuardian(input);
-        if (errors.Count != 0)
-        {
-            return Results.ValidationProblem(errors);
-        }
-
-        var result = await store.SaveGuardianAsync(id, input, cancellationToken);
+        var result = await store.SaveContactAsync(id, input, cancellationToken);
         if (result.Status != MemberWriteStatus.Saved)
         {
-            return FailedWrite(result.Status);
+            return result.Errors is { } errors ? Results.ValidationProblem(errors) : FailedWrite(result.Status);
         }
 
-        var guardian = await store.FindGuardianAsync(result.Id, cancellationToken);
-        return id is null ? Results.Created($"/api/members/guardians/{result.Id}", guardian) : Results.Ok(guardian);
+        var contact = await store.FindContactAsync(result.Id, cancellationToken);
+        return id is null ? Results.Created($"/api/members/contacts/{result.Id}", contact) : Results.Ok(contact);
     }
 
     private static IResult FailedWrite(MemberWriteStatus status) => status switch
     {
         MemberWriteStatus.NotFound => Results.NotFound(),
-        MemberWriteStatus.GuardiansNotFound => Results.ValidationProblem(
-            new Dictionary<string, string[]>(StringComparer.Ordinal) { ["guardians"] = ["Select an existing guardian."] }),
+        MemberWriteStatus.ContactsNotFound => Results.ValidationProblem(
+            new Dictionary<string, string[]>(StringComparer.Ordinal) { ["contacts"] = ["Select an existing related contact."] }),
+        MemberWriteStatus.GuardianDocumentRequired => Results.ValidationProblem(
+            new Dictionary<string, string[]>(StringComparer.Ordinal) { ["contacts"] = ["Each guardian needs a surname and an identification document. Update the contact details first."] }),
         _ => Results.Problem(statusCode: StatusCodes.Status409Conflict,
             title: "A document already exists or the record changed. Review the details and try again."),
     };

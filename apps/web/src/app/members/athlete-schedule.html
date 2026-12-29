@@ -1,0 +1,124 @@
+<section class="member-panel member-panel-padding" aria-labelledby="profile-schedule">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <h2 id="profile-schedule" class="text-xl font-semibold tracking-tight">
+      Weekly training schedule
+    </h2>
+    @if (schedule.hasValue() && drafts() === null) {
+      <button type="button" class="member-text-button" data-edit-schedule (click)="edit()">
+        Edit schedule
+      </button>
+    }
+  </div>
+  @if (saved()) {
+    <p role="status" class="mb-3 text-(--app-success)">Training schedule saved.</p>
+  }
+  @if (schedule.error()) {
+    <p role="alert" class="mb-3 text-(--app-error)">The schedule could not be loaded.</p>
+    <button type="button" class="member-button" (click)="schedule.reload()">Try again</button>
+  } @else if (schedule.isLoading()) {
+    <p role="status" class="text-muted">Loading schedule…</p>
+  } @else if (drafts(); as slots) {
+    <form #scheduleForm class="grid gap-3" (submit)="save($event, scheduleForm)">
+      <p class="text-muted">
+        Times are local to the club. Each slot starts and ends on the same day.
+      </p>
+      @for (slot of slots; track slot.key; let index = $index) {
+        <fieldset class="member-inset grid gap-3 rounded-control border border-(--app-edge) p-3">
+          <legend class="px-1 font-medium">Slot {{ index + 1 }}</legend>
+          <label class="member-field" [for]="'slot-day-' + slot.key">
+            Day
+            <select
+              data-schedule-day
+              [id]="'slot-day-' + slot.key"
+              [name]="'day-' + slot.key"
+              required
+            >
+              @for (day of days; track day.value) {
+                <option [value]="day.value" [selected]="slot.day === day.value">
+                  {{ day.label }}
+                </option>
+              }
+            </select>
+          </label>
+          <div class="member-fields">
+            <label class="member-field" [for]="'slot-start-' + slot.key">
+              Start time
+              <input
+                type="time"
+                [id]="'slot-start-' + slot.key"
+                [name]="'start-' + slot.key"
+                [value]="slot.start"
+                required
+              />
+            </label>
+            @if (slot.end !== '24:00') {
+              <label class="member-field" [for]="'slot-end-' + slot.key">
+                End time
+                <input
+                  type="time"
+                  [id]="'slot-end-' + slot.key"
+                  [name]="'end-' + slot.key"
+                  [value]="slot.end"
+                  required
+                />
+              </label>
+            }
+          </div>
+          <label class="flex min-h-(--app-touch-target) items-center gap-2">
+            <input
+              #midnight
+              type="checkbox"
+              [name]="'midnight-' + slot.key"
+              [checked]="slot.end === '24:00'"
+              (change)="setEnd(slot.key, midnight.checked)"
+            />
+            Ends at midnight
+          </label>
+          <button
+            type="button"
+            class="member-text-button justify-self-start"
+            [attr.aria-label]="'Remove slot ' + (index + 1)"
+            (click)="remove(slot.key)"
+          >
+            Remove slot
+          </button>
+        </fieldset>
+      } @empty {
+        <p class="text-muted">No slots assigned.</p>
+      }
+      <button type="button" class="member-button justify-self-start" data-add-slot (click)="add()">
+        Add slot
+      </button>
+      @if (error()) {
+        <p role="alert" class="text-(--app-error)">{{ error() }}</p>
+      }
+      <div class="flex flex-wrap gap-3">
+        <button type="submit" class="member-button member-primary" [disabled]="pending()">
+          {{ pending() ? 'Saving…' : 'Save schedule' }}
+        </button>
+        <button type="button" class="member-button" [disabled]="pending()" (click)="cancel()">
+          Cancel
+        </button>
+      </div>
+    </form>
+  } @else if (schedule.hasValue()) {
+    @let week = schedule.value();
+    @if (week.frequency) {
+      <p class="mb-3 text-muted">
+        {{ classificationLabel(week.classification) }} · {{ week.frequency }} slots ·
+        {{ duration(week.totalMinutes) }} / week
+      </p>
+      <ul class="divide-y divide-(--app-edge)">
+        @for (slot of week.slots; track slot.day + '-' + slot.start) {
+          <li class="flex flex-wrap justify-between gap-2 py-2">
+            <span class="font-medium">{{ dayName(slot.day) }}</span><span class="tabular-nums"
+              >{{ slot.start }}–{{ slot.end }}</span
+            >
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="text-muted">No schedule assigned.</p>
+    }
+  }
+</section>

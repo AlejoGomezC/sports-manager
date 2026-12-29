@@ -1,0 +1,89 @@
+<div class="member-fields">
+  <label class="member-field" for="contact-first-names">
+    First names
+    <input
+      id="contact-first-names"
+      name="firstNames"
+      required
+      maxlength="200"
+      [value]="contact()?.firstNames ?? ''"
+    />
+  </label>
+  <label class="member-field" for="contact-last-names">
+    <span
+      >Last names
+      @if (!guardianRequired()) {
+        <span class="member-optional">(optional)</span>
+      }
+    </span>
+    <input
+      id="contact-last-names"
+      name="lastNames"
+      [required]="guardianRequired()"
+      maxlength="100"
+      [value]="contact()?.lastNames ?? ''"
+    />
+  </label>
+  <label class="member-field" for="contact-document-type">
+    <span
+      >Document type
+      @if (!guardianRequired()) {
+        <span class="member-optional">(optional)</span>
+      }
+    </span>
+    <select
+      id="contact-document-type"
+      name="documentType"
+      [required]="guardianRequired()"
+      [attr.aria-describedby]="legacyDocumentType() ? 'contact-legacy-document' : null"
+    >
+      <option value="">Choose a type</option>
+      @for (type of documentTypes; track type.code) {
+        <option [value]="type.code" [selected]="contact()?.documentType === type.code">
+          {{ type.code }} — {{ type.label }}
+        </option>
+      }
+    </select>
+  </label>
+  <label class="member-field" for="contact-document-number">
+    <span
+      >Document number
+      @if (!guardianRequired()) {
+        <span class="member-optional">(optional)</span>
+      }
+    </span>
+    <input
+      id="contact-document-number"
+      name="documentNumber"
+      [required]="guardianRequired()"
+      maxlength="40"
+      [value]="contact()?.documentNumber ?? ''"
+    />
+  </label>
+  @if (legacyDocumentType(); as legacy) {
+    <p class="col-span-full text-muted" id="contact-legacy-document">
+      Previous document type: {{ legacy }}. Choose a current type to retain this document.
+    </p>
+  }
+  <label class="member-field" for="contact-phone">
+    Phone
+    <input
+      id="contact-phone"
+      name="phone"
+      type="tel"
+      required
+      maxlength="40"
+      [value]="contact()?.phone ?? ''"
+    />
+  </label>
+  <label class="member-field" for="contact-email">
+    <span>Email <span class="member-optional">(optional)</span></span>
+    <input
+      id="contact-email"
+      name="email"
+      type="email"
+      maxlength="254"
+      [value]="contact()?.email ?? ''"
+    />
+  </label>
+</div>

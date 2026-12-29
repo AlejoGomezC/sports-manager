@@ -39,10 +39,10 @@ export const routes: Routes = [
             title: 'Edit athlete | Sports Manager',
           },
           {
-            path: ':id/guardians/:guardianId/edit',
+            path: ':id/contacts/:contactId/edit',
             loadComponent: () =>
-              import('./members/guardian-form').then((module) => module.GuardianForm),
-            title: 'Edit guardian | Sports Manager',
+              import('./members/contact-form').then((module) => module.ContactForm),
+            title: 'Edit related contact | Sports Manager',
           },
           {
             path: ':id',

@@ -2,25 +2,25 @@ import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { GuardianFields } from './guardian-fields';
-import { MembersApi, guardianFields, memberError } from './members-api';
+import { ContactFields } from './contact-fields';
+import { MembersApi, contactFields, memberError } from './members-api';
 
 @Component({
-  selector: 'app-guardian-form',
-  imports: [GuardianFields, RouterLink],
-  templateUrl: './guardian-form.html',
+  selector: 'app-contact-form',
+  imports: [ContactFields, RouterLink],
+  templateUrl: './contact-form.html',
   styleUrl: './members.css',
 })
-export class GuardianForm {
+export class ContactForm {
   private readonly api = inject(MembersApi);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly id = input.required<string>();
-  readonly guardianId = input.required<string>();
-  protected readonly guardian = rxResource({
-    params: () => this.guardianId(),
-    stream: ({ params }) => this.api.guardian(params),
+  readonly contactId = input.required<string>();
+  protected readonly contact = rxResource({
+    params: () => this.contactId(),
+    stream: ({ params }) => this.api.contact(params),
   });
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -31,7 +31,7 @@ export class GuardianForm {
     this.busy.set(true);
     this.error.set('');
     this.api
-      .saveGuardian(this.guardianId(), guardianFields(new FormData(form)))
+      .saveContact(this.contactId(), contactFields(new FormData(form)))
       .pipe(
         finalize(() => this.busy.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -39,7 +39,7 @@ export class GuardianForm {
       .subscribe({
         next: () => void this.router.navigate(['/members', this.id()]),
         error: (error: unknown) =>
-          this.error.set(memberError(error, 'The guardian could not be saved.')),
+          this.error.set(memberError(error, 'The contact could not be saved.')),
       });
   }
 }

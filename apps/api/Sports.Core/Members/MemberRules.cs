@@ -22,7 +22,9 @@ public static class MemberRules
     public static Dictionary<string, string[]> ValidateAthlete(AthleteInput input, DateOnly today)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        ValidateIdentity(input.FirstNames, input.LastNames, input.DocumentType, input.DocumentNumber, errors);
+        ValidateText(input.FirstNames, "firstNames", 100, errors, required: true);
+        ValidateText(input.LastNames, "lastNames", 100, errors, required: true);
+        ValidateDocument(input.DocumentType, input.DocumentNumber, errors, required: true);
         ValidateDates(input, today, errors);
         ValidateContacts(input, errors);
         ValidateRelationships(input, today, errors);
@@ -34,31 +36,45 @@ public static class MemberRules
         return errors;
     }
 
-    /// <summary>Validates guardian identity and required contact information.</summary>
-    public static Dictionary<string, string[]> ValidateGuardian(GuardianInput input)
+    /// <summary>Validates contact details and identification for guardians.</summary>
+    public static Dictionary<string, string[]> ValidateContact(RelatedContactInput input, bool isGuardian)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        ValidateIdentity(input.FirstNames, input.LastNames, input.DocumentType, input.DocumentNumber, errors);
+        ValidateNames(input.FirstNames, input.LastNames, errors, lastNamesRequired: isGuardian);
+        ValidateDocument(input.DocumentType, input.DocumentNumber, errors, required: isGuardian);
         ValidateText(input.Phone, "phone", 40, errors, required: true);
         ValidateEmail(input.Email, errors);
         return errors;
     }
 
+    /// <summary>Checks whether a document type belongs to the club's controlled list.</summary>
+    public static bool IsDocumentType(string? value) =>
+        value?.Trim().ToUpperInvariant() is "RC" or "TI" or "CC" or "TE" or "CE" or "PP";
+
     /// <summary>Trims optional text and normalizes blank values to null.</summary>
     public static string? OptionalText(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private static void ValidateIdentity(
-        string? firstNames,
-        string? lastNames,
-        string? documentType,
-        string? documentNumber,
-        Dictionary<string, string[]> errors)
+    private static void ValidateNames(string? firstNames, string? lastNames,
+        Dictionary<string, string[]> errors, bool lastNamesRequired)
     {
-        ValidateText(firstNames, "firstNames", 100, errors, required: true);
-        ValidateText(lastNames, "lastNames", 100, errors, required: true);
-        ValidateText(documentType, "documentType", 30, errors, required: true);
-        ValidateText(documentNumber, "documentNumber", 40, errors, required: true);
+        ValidateText(firstNames, "firstNames", 200, errors, required: true);
+        ValidateText(lastNames, "lastNames", 100, errors, required: lastNamesRequired);
+    }
+
+    private static void ValidateDocument(string? type, string? number, Dictionary<string, string[]> errors, bool required)
+    {
+        if (!required && OptionalText(type) is null && OptionalText(number) is null)
+        {
+            return;
+        }
+
+        if (!IsDocumentType(type))
+        {
+            errors["documentType"] = ["Select one of the supported document types."];
+        }
+
+        ValidateText(number, "documentNumber", 40, errors, required: true);
     }
 
     private static void ValidateDates(AthleteInput input, DateOnly today, Dictionary<string, string[]> errors)
@@ -84,47 +100,44 @@ public static class MemberRules
         ValidateText(input.Notes, "notes", 2000, errors);
         ValidateEmail(input.Email, errors);
 
-        if (input.EmergencyContact is { } emergency)
-        {
-            ValidateText(emergency.Name, "emergencyContact.name", 200, errors, required: true);
-            ValidateText(emergency.Phone, "emergencyContact.phone", 40, errors, required: true);
-            ValidateText(emergency.Relationship, "emergencyContact.relationship", 60, errors);
-        }
     }
 
     private static void ValidateRelationships(AthleteInput input, DateOnly today, Dictionary<string, string[]> errors)
     {
-        var links = input.Guardians ?? [];
-        if (links.Count == 0 && input.DateOfBirth is { } birthday && birthday <= today && AgeOn(birthday, today) < 18)
+        var links = input.Contacts ?? [];
+        if (!links.Any(link => link?.IsGuardian == true) &&
+            input.DateOfBirth is { } birthday && birthday <= today && AgeOn(birthday, today) < 18)
         {
-            errors["guardians"] = ["Add at least one guardian for an athlete under 18."];
+            errors["contacts"] = ["Add at least one guardian for an athlete under 18."];
             return;
         }
 
         if (links.Count(link => link?.IsPrimaryContact == true) > 1)
         {
-            errors["guardians"] = ["Designate no more than one primary contact."];
+            errors["contacts"] = ["Designate no more than one primary contact."];
             return;
         }
 
         var identities = new HashSet<Guid>();
         if (links.Any(link => !ValidLink(link, identities)))
         {
-            errors["guardians"] = ["Each link needs a relationship and one distinct guardian with valid contact details."];
+            errors["contacts"] = ["Each related contact needs at least one responsibility and valid contact details. Guardians need a relationship and an identification document."];
         }
     }
 
-    private static bool ValidLink(GuardianLinkInput? link, HashSet<Guid> identities)
+    private static bool ValidLink(ContactLinkInput? link, HashSet<Guid> identities)
     {
-        if (link?.Relationship is not { } relationship || relationship.Trim().Length is 0 or > 60 ||
-            relationship.Contains('\0') || (link.GuardianId is null) == (link.Guardian is null))
+        if (link is null || !(link.IsGuardian || link.IsPrimaryContact || link.IsResponsibleForPayment || link.IsEmergencyContact) ||
+            (link.ContactId is null) == (link.Contact is null))
         {
             return false;
         }
 
-        return link.GuardianId is { } id
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        ValidateText(link.Relationship, "relationship", 60, errors, required: link.IsGuardian);
+        return errors.Count == 0 && (link.ContactId is { } id
             ? id != Guid.Empty && identities.Add(id)
-            : ValidateGuardian(link.Guardian!).Count == 0;
+            : ValidateContact(link.Contact!, link.IsGuardian).Count == 0);
     }
 
     private static void ValidateEmail(string? value, Dictionary<string, string[]> errors)

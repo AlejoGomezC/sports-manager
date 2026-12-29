@@ -104,17 +104,32 @@ viewport and with the persisted dark theme.
 
 ### Member Management acceptance checks
 
-Apply the migrations before starting the API. Sign in and open **Members**
-to register and edit athletes, open individual profiles, and manage guardian
-links. Guardian details are shared across linked athletes; relationship,
-primary contact, and payment contact are specific to each link. Payment
-contact does not create an obligation. A profile photo is optional and can
-be added, replaced, or removed from a saved profile (JPEG or PNG, up to 2 MiB).
+Apply the migrations before starting the API. The directory migration enables
+PostgreSQL's standard `unaccent` extension; install it on the server and use a
+migration role with permission to enable it. Before upgrading an existing
+database, take a backup. The contact migration preserves legacy information and
+cannot be reversed losslessly into the old schema; restore the backup if you
+need to roll back. Review legacy document types that could not be mapped to a
+unique allowed code before editing those records.
+
+Sign in and open **Members** to search and filter the roster, manage active
+status, and open profiles. Contact details are shared across linked athletes;
+kinship and guardian, primary, payment, and emergency responsibilities are
+specific to each link. Payment contact does not create an obligation. A
+profile photo is optional (JPEG or PNG, up to 2 MiB).
+
+Use **Training schedule** in a profile to manage recurring slots. Times are
+local to the club. Frequency counts slots, and weekly duration sums their
+length. Directory indicators describe the entire roster; the result count
+reflects the current filters. When days and times are both selected, at least
+one slot must match a selected day and overlap the time range.
+Exclude directory query strings from deployment access logs; search terms
+may contain document numbers or contact details.
 
 Use the same isolated fictional administrator fixture as the authentication
 checks. The member tests create fictional athletes and guardians; use only
 a local test database. From the repository root:
 
 ```sh
-node --test apps/api/tests/members.test.mjs
+node --test apps/api/tests/members.test.mjs apps/api/tests/directory.test.mjs
 ```

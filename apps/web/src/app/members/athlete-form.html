@@ -56,16 +56,23 @@
                 [value]="athlete?.lastNames ?? ''"
               />
             </label>
-            <label class="member-field" for="document-type"
-              >Document type
-              <input
+            <label class="member-field" for="document-type">
+              Document type
+              <select
                 id="document-type"
                 name="documentType"
                 required
-                maxlength="30"
-                placeholder="e.g. CC or Passport"
-                [value]="athlete?.documentType ?? ''"
-              />
+                [attr.aria-describedby]="
+                  athlete?.legacyDocumentType ? 'athlete-legacy-document' : null
+                "
+              >
+                <option value="">Choose a type</option>
+                @for (type of documentTypes; track type.code) {
+                  <option [value]="type.code" [selected]="athlete?.documentType === type.code">
+                    {{ type.code }} — {{ type.label }}
+                  </option>
+                }
+              </select>
             </label>
             <label class="member-field" for="document-number"
               >Document number
@@ -77,6 +84,11 @@
                 [value]="athlete?.documentNumber ?? ''"
               />
             </label>
+            @if (athlete?.legacyDocumentType; as legacy) {
+              <p id="athlete-legacy-document" class="col-span-full text-muted">
+                Previous document type: {{ legacy }}. Choose a current type.
+              </p>
+            }
             <label class="member-field" for="birth-date"
               >Date of birth
               <input
@@ -117,9 +129,11 @@
             </label>
             <label class="member-field" for="status"
               >Status
-              <select id="status" name="status" required [value]="athlete?.status ?? 'active'">
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
+              <select id="status" name="status" required>
+                <option value="active" [selected]="athlete?.status !== 'inactive'">Active</option>
+                <option value="inactive" [selected]="athlete?.status === 'inactive'">
+                  Inactive
+                </option>
               </select>
             </label>
             <label class="member-field" for="dominant-hand"
@@ -164,42 +178,6 @@
             </label>
           </div>
         </section>
-        <section class="member-panel member-panel-padding" aria-labelledby="emergency-title">
-          <h2 id="emergency-title" class="text-xl font-semibold tracking-tight">
-            Emergency contact
-          </h2>
-          <p class="mb-4 text-muted">Optional. If provided, enter both a name and phone number.</p>
-          <div class="member-fields">
-            <label class="member-field" for="emergency-name"
-              >Contact name
-              <input
-                id="emergency-name"
-                name="emergencyName"
-                maxlength="200"
-                [value]="athlete?.emergencyContact?.name ?? ''"
-              />
-            </label>
-            <label class="member-field" for="emergency-phone"
-              >Contact phone
-              <input
-                id="emergency-phone"
-                name="emergencyPhone"
-                type="tel"
-                maxlength="40"
-                [value]="athlete?.emergencyContact?.phone ?? ''"
-              />
-            </label>
-            <label class="member-field" for="emergency-relationship"
-              ><span>Relationship <span class="member-optional">(optional)</span></span>
-              <input
-                id="emergency-relationship"
-                name="emergencyRelationship"
-                maxlength="60"
-                [value]="athlete?.emergencyContact?.relationship ?? ''"
-              />
-            </label>
-          </div>
-        </section>
         <section class="member-panel member-panel-padding" aria-labelledby="notes-title">
           <h2 id="notes-title" class="mb-4 text-xl font-semibold tracking-tight">Notes</h2>
           <label class="member-field" for="notes"
@@ -217,15 +195,15 @@
       <div class="grid min-w-0 content-start gap-4">
         @if (choices.error()) {
           <div class="member-panel member-panel-padding">
-            <p role="alert" class="text-(--app-error)">Existing guardians could not be loaded.</p>
+            <p role="alert" class="text-(--app-error)">Existing contacts could not be loaded.</p>
             <button type="button" class="member-button mt-3" (click)="choices.reload()">
               Try again
             </button>
           </div>
         }
-        <app-guardian-links
+        <app-contact-links
           [links]="links()"
-          (linksChange)="guardianLinks.set($event)"
+          (linksChange)="contactLinks.set($event)"
           [choices]="choices.hasValue() ? choices.value() : []"
           [minor]="isMinor()"
         />

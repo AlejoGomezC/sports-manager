@@ -13,6 +13,7 @@ internal sealed class SportsDbContext(DbContextOptions<SportsDbContext> options)
     internal static void ConfigureModel(ModelBuilder modelBuilder)
     {
         MemberModel.Configure(modelBuilder);
+        TrainingModel.Configure(modelBuilder);
 
         modelBuilder.Entity<Administrator>(entity =>
         {
