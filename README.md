@@ -101,3 +101,20 @@ in, a generic error for incorrect credentials, arrival at Overview after valid
 sign-in, persistence on refresh, and return to Sign in on logout. Try a direct
 navigation to Overview after logout and repeat the form checks on a narrow
 viewport and with the persisted dark theme.
+
+### Member Management acceptance checks
+
+Apply the migrations before starting the API. Sign in and open **Members**
+to register and edit athletes, open individual profiles, and manage guardian
+links. Guardian details are shared across linked athletes; relationship,
+primary contact, and payment contact are specific to each link. Payment
+contact does not create an obligation. A profile photo is optional and can
+be added, replaced, or removed from a saved profile (JPEG or PNG, up to 2 MiB).
+
+Use the same isolated fictional administrator fixture as the authentication
+checks. The member tests create fictional athletes and guardians; use only
+a local test database. From the repository root:
+
+```sh
+node --test apps/api/tests/members.test.mjs
+```

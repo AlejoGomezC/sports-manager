@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Sports.Api.Authentication;
+using Sports.Api.Members;
+using Sports.Infrastructure.Members;
 using Sports.Infrastructure.Persistence;
 
 var command = args.FirstOrDefault() is "migrate" or "provision-admin" ? args[0] : null;
@@ -8,6 +10,7 @@ var builder = WebApplication.CreateBuilder(command is null ? args : args[1..]);
 builder.Services.AddProblemDetails();
 builder.Services.AddPersistence(builder.Configuration.GetConnectionString("SportsDatabase"));
 AuthEndpoints.AddAuthentication(builder);
+MemberStore.Register(builder.Services);
 
 if (builder.Environment.IsDevelopment())
 {
@@ -37,6 +40,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
     Predicate = registration => registration.Tags.Contains("ready"),
 }).AllowAnonymous();
 AuthEndpoints.MapAuthentication(app);
+MemberEndpoints.MapMembers(app);
 
 await app.RunAsync();
 return 0;

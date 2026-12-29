@@ -17,6 +17,41 @@ export const routes: Routes = [
     canActivateChild: [requireAdministrator],
     children: [
       { path: '', pathMatch: 'full', component: Overview, title: 'Overview | Sports Manager' },
+      {
+        path: 'members',
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./members/members-index').then((module) => module.MembersIndex),
+            title: 'Members | Sports Manager',
+          },
+          {
+            path: 'new',
+            loadComponent: () =>
+              import('./members/athlete-form').then((module) => module.AthleteForm),
+            title: 'Register athlete | Sports Manager',
+          },
+          {
+            path: ':id/edit',
+            loadComponent: () =>
+              import('./members/athlete-form').then((module) => module.AthleteForm),
+            title: 'Edit athlete | Sports Manager',
+          },
+          {
+            path: ':id/guardians/:guardianId/edit',
+            loadComponent: () =>
+              import('./members/guardian-form').then((module) => module.GuardianForm),
+            title: 'Edit guardian | Sports Manager',
+          },
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./members/athlete-profile').then((module) => module.AthleteProfilePage),
+            title: 'Athlete profile | Sports Manager',
+          },
+        ],
+      },
     ],
   },
   { path: '**', redirectTo: '' },

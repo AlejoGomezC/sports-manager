@@ -17,6 +17,7 @@ const destinations: readonly Destination[] = [
   { label: 'Finances', icon: 'M3 5h18v14H3zm0 5h18M7 15h4', featured: true },
   {
     label: 'Members',
+    path: '/members',
     icon: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m18 0v-2a4 4 0 0 0-3-4M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm3-4a4 4 0 0 1 0 8',
   },
   { label: 'Attendance', icon: 'M6 2v4m12-4v4M3 9h18M3 5h18v16H3zm5 10 3 3 5-5' },
@@ -56,7 +57,7 @@ export class ShellNavigation {
     },
   ] as const;
   readonly themeGroup = input.required<string>();
-  readonly overviewReselected = output<void>();
+  readonly destinationSelected = output<void>();
 
   protected signOut(): void {
     if (this.signingOut()) return;
@@ -68,10 +69,10 @@ export class ShellNavigation {
       .subscribe({ error: () => this.signOutError.set(true) });
   }
 
-  protected reselectOverview(event: MouseEvent): void {
+  protected selectDestination(event: MouseEvent): void {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
       return;
 
-    this.overviewReselected.emit();
+    this.destinationSelected.emit();
   }
 }

@@ -1,0 +1,246 @@
+<div class="member-page">
+  <header class="mb-7 grid gap-3">
+    <a
+      class="member-text-button justify-self-start text-muted"
+      [routerLink]="id() ? ['/members', id()] : ['/members']"
+      >{{ id() ? 'Back to profile' : 'Back to members' }}</a
+    >
+    <h1 tabindex="-1" data-page-heading class="member-heading text-page-title font-semibold">
+      {{ id() ? 'Edit athlete' : 'Register athlete' }}
+    </h1>
+    <p class="text-muted">Fields marked optional can be left blank.</p>
+  </header>
+  @if (profile.error()) {
+    <p role="alert" class="text-(--app-error)">This athlete could not be loaded.</p>
+    <button type="button" class="member-button mt-3" (click)="profile.reload()">Try again</button>
+  } @else if (profile.isLoading()) {
+    <p role="status" class="text-muted">Loading athlete…</p>
+  } @else {
+    @let athlete = profile.hasValue() ? profile.value() : undefined;
+    <div
+      #summary
+      tabindex="-1"
+      role="alert"
+      class="member-alert mb-4 text-(--app-error)"
+      [class.member-alert-active]="!!error()"
+    >
+      {{ error() }}
+    </div>
+    <div class="member-editor-layout grid gap-4">
+      <form
+        id="athlete-form"
+        #form
+        class="grid min-w-0 gap-4"
+        (submit)="submit($event, form, summary)"
+      >
+        <section class="member-panel member-panel-padding" aria-labelledby="identity-title">
+          <h2 id="identity-title" class="mb-4 text-xl font-semibold tracking-tight">Identity</h2>
+          <div class="member-fields">
+            <label class="member-field" for="first-names"
+              >First names
+              <input
+                id="first-names"
+                name="firstNames"
+                required
+                maxlength="100"
+                [value]="athlete?.firstNames ?? ''"
+              />
+            </label>
+            <label class="member-field" for="last-names"
+              >Last names
+              <input
+                id="last-names"
+                name="lastNames"
+                required
+                maxlength="100"
+                [value]="athlete?.lastNames ?? ''"
+              />
+            </label>
+            <label class="member-field" for="document-type"
+              >Document type
+              <input
+                id="document-type"
+                name="documentType"
+                required
+                maxlength="30"
+                placeholder="e.g. CC or Passport"
+                [value]="athlete?.documentType ?? ''"
+              />
+            </label>
+            <label class="member-field" for="document-number"
+              >Document number
+              <input
+                id="document-number"
+                name="documentNumber"
+                required
+                maxlength="40"
+                [value]="athlete?.documentNumber ?? ''"
+              />
+            </label>
+            <label class="member-field" for="birth-date"
+              >Date of birth
+              <input
+                #birth
+                id="birth-date"
+                name="dateOfBirth"
+                type="date"
+                required
+                [max]="today"
+                [value]="athlete?.dateOfBirth ?? ''"
+                (input)="birthday.set(birth.value)"
+                aria-describedby="age-hint"
+              />
+              <span id="age-hint" class="font-normal text-muted">Age: {{ age() ?? '—' }}</span>
+            </label>
+            <label class="member-field" for="sex"
+              ><span>Sex <span class="member-optional">(optional)</span></span>
+              <input id="sex" name="sex" maxlength="30" [value]="athlete?.sex ?? ''" />
+            </label>
+          </div>
+        </section>
+        <section class="member-panel member-panel-padding" aria-labelledby="enrollment-title">
+          <h2 id="enrollment-title" class="mb-4 text-xl font-semibold tracking-tight">
+            Club enrollment
+          </h2>
+          <div class="member-fields">
+            <label class="member-field" for="enrollment-date"
+              >Enrollment date
+              <input
+                id="enrollment-date"
+                name="enrollmentDate"
+                type="date"
+                required
+                [min]="birthday() ?? athlete?.dateOfBirth ?? ''"
+                [max]="today"
+                [value]="athlete?.enrollmentDate ?? ''"
+              />
+            </label>
+            <label class="member-field" for="status"
+              >Status
+              <select id="status" name="status" required [value]="athlete?.status ?? 'active'">
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+            <label class="member-field" for="dominant-hand"
+              ><span>Dominant hand <span class="member-optional">(optional)</span></span>
+              <input
+                id="dominant-hand"
+                name="dominantHand"
+                maxlength="30"
+                [value]="athlete?.dominantHand ?? ''"
+              />
+            </label>
+          </div>
+        </section>
+        <section class="member-panel member-panel-padding" aria-labelledby="contact-title">
+          <h2 id="contact-title" class="mb-4 text-xl font-semibold tracking-tight">
+            Contact details
+          </h2>
+          <div class="member-fields">
+            <label class="member-field" for="email"
+              ><span>Email <span class="member-optional">(optional)</span></span>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                maxlength="254"
+                [value]="athlete?.email ?? ''"
+              />
+            </label>
+            <label class="member-field" for="phone"
+              ><span>Phone <span class="member-optional">(optional)</span></span>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                maxlength="40"
+                [value]="athlete?.phone ?? ''"
+              />
+            </label>
+            <label class="member-field col-span-full" for="address"
+              ><span>Address <span class="member-optional">(optional)</span></span>
+              <input id="address" name="address" maxlength="250" [value]="athlete?.address ?? ''" />
+            </label>
+          </div>
+        </section>
+        <section class="member-panel member-panel-padding" aria-labelledby="emergency-title">
+          <h2 id="emergency-title" class="text-xl font-semibold tracking-tight">
+            Emergency contact
+          </h2>
+          <p class="mb-4 text-muted">Optional. If provided, enter both a name and phone number.</p>
+          <div class="member-fields">
+            <label class="member-field" for="emergency-name"
+              >Contact name
+              <input
+                id="emergency-name"
+                name="emergencyName"
+                maxlength="200"
+                [value]="athlete?.emergencyContact?.name ?? ''"
+              />
+            </label>
+            <label class="member-field" for="emergency-phone"
+              >Contact phone
+              <input
+                id="emergency-phone"
+                name="emergencyPhone"
+                type="tel"
+                maxlength="40"
+                [value]="athlete?.emergencyContact?.phone ?? ''"
+              />
+            </label>
+            <label class="member-field" for="emergency-relationship"
+              ><span>Relationship <span class="member-optional">(optional)</span></span>
+              <input
+                id="emergency-relationship"
+                name="emergencyRelationship"
+                maxlength="60"
+                [value]="athlete?.emergencyContact?.relationship ?? ''"
+              />
+            </label>
+          </div>
+        </section>
+        <section class="member-panel member-panel-padding" aria-labelledby="notes-title">
+          <h2 id="notes-title" class="mb-4 text-xl font-semibold tracking-tight">Notes</h2>
+          <label class="member-field" for="notes"
+            ><span>Administrative notes <span class="member-optional">(optional)</span></span>
+            <textarea
+              id="notes"
+              name="notes"
+              rows="4"
+              maxlength="2000"
+              [value]="athlete?.notes ?? ''"
+            ></textarea>
+          </label>
+        </section>
+      </form>
+      <div class="grid min-w-0 content-start gap-4">
+        @if (choices.error()) {
+          <div class="member-panel member-panel-padding">
+            <p role="alert" class="text-(--app-error)">Existing guardians could not be loaded.</p>
+            <button type="button" class="member-button mt-3" (click)="choices.reload()">
+              Try again
+            </button>
+          </div>
+        }
+        <app-guardian-links
+          [links]="links()"
+          (linksChange)="guardianLinks.set($event)"
+          [choices]="choices.hasValue() ? choices.value() : []"
+          [minor]="isMinor()"
+        />
+      </div>
+    </div>
+    <div class="mt-5 flex flex-wrap justify-end gap-3">
+      <a class="member-button" [routerLink]="id() ? ['/members', id()] : ['/members']">Cancel</a>
+      <button
+        type="submit"
+        form="athlete-form"
+        class="member-button member-primary"
+        [disabled]="busy()"
+      >
+        {{ busy() ? 'Saving…' : id() ? 'Save changes' : 'Register athlete' }}
+      </button>
+    </div>
+  }
+</div>

@@ -7,9 +7,9 @@
             class="nav-item nav-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             [routerLink]="path"
             routerLinkActive="current"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="{ exact: path === '/' }"
             ariaCurrentWhenActive="page"
-            (click)="reselectOverview($event)"
+            (click)="selectDestination($event)"
           >
             <ng-container
               *ngTemplateOutlet="destinationIcon; context: { $implicit: destination }"

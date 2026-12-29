@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sports.Infrastructure.Members;
 
 namespace Sports.Infrastructure.Persistence;
 
@@ -11,6 +12,8 @@ internal sealed class SportsDbContext(DbContextOptions<SportsDbContext> options)
 
     internal static void ConfigureModel(ModelBuilder modelBuilder)
     {
+        MemberModel.Configure(modelBuilder);
+
         modelBuilder.Entity<Administrator>(entity =>
         {
             entity.ToTable("Administrators", table => table.HasCheckConstraint(
