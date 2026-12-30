@@ -17,8 +17,8 @@ internal static class MemberEndpoints
         var group = app.MapGroup("/api/members").RequireAuthorization().AddEndpointFilter(ProtectResponseAsync);
         MemberDirectoryEndpoints.Map(group);
         var athletes = group.MapGroup("/athletes");
-        athletes.MapGet("", async (MemberStore store, CancellationToken token) =>
-            Results.Ok(await store.ListAthletesAsync(token)));
+        athletes.MapGet("", async (MemberStore store, TimeProvider clock, CancellationToken token) =>
+            Results.Ok(await store.ListAthletesAsync(MemberRules.ClubDate(clock.GetUtcNow()), token)));
         athletes.MapGet("/{id:guid}", FindAthleteAsync);
         athletes.MapPost("", (AthleteInput input, MemberStore store, TimeProvider clock, CancellationToken token) =>
             SaveAthleteAsync(null, input, store, clock, token)).ProtectWrite(MaxProfileRequestBytes);
@@ -85,12 +85,16 @@ internal static class MemberEndpoints
     {
         var today = MemberRules.ClubDate(clock.GetUtcNow());
         var validation = MemberRules.ValidateAthlete(input, today);
+        if (id.HasValue && input.Status == "suspended")
+        {
+            validation.Remove("status");
+        }
         if (validation.Count != 0)
         {
             return Results.ValidationProblem(validation);
         }
 
-        var result = await store.SaveAthleteAsync(id, input, cancellationToken);
+        var result = await store.SaveAthleteAsync(id, input, today, cancellationToken);
         if (result.Status != MemberWriteStatus.Saved)
         {
             return result.Errors is { } errors ? Results.ValidationProblem(errors) : FailedWrite(result.Status);

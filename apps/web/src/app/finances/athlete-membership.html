@@ -1,8 +1,6 @@
 <section class="finance-panel" aria-labelledby="financial-membership">
   <div class="mb-3 flex flex-wrap items-start justify-between gap-2">
-    <h2 id="financial-membership" class="text-xl font-semibold tracking-tight">
-      Financial membership
-    </h2>
+    <h2 id="financial-membership" class="text-xl font-semibold tracking-tight">Membresía</h2>
     @if (membership.hasValue() && !editing()) {
       <button
         type="button"
@@ -11,7 +9,7 @@
         [disabled]="busy()"
         (click)="openEditor(membership.value().today)"
       >
-        Change membership
+        Cambiar membresía
       </button>
     }
   </div>
@@ -20,32 +18,30 @@
     @let record = membership.value();
     @if (record.current; as current) {
       @if (current.kind === 'unconfigured') {
-        <p class="text-muted">No financial membership configured.</p>
+        <p class="text-muted">Sin tarifa asignada.</p>
       } @else {
         <dl class="grid gap-3">
           <div>
-            <dt class="text-muted">Current membership</dt>
-            <dd class="font-semibold wrap-anywhere">{{ current.planName ?? 'Custom rate' }}</dd>
+            <dt class="text-muted">Membresía actual</dt>
+            <dd class="font-semibold wrap-anywhere">
+              {{ current.planName ?? 'Tarifa personalizada' }}
+            </dd>
           </div>
           <div>
-            <dt class="text-muted">Applicable monthly rate</dt>
+            <dt class="text-muted">Tarifa mensual aplicable</dt>
             <dd class="font-semibold tabular-nums">
-              {{
-                current.amount === null
-                  ? 'No applicable rate'
-                  : (current.amount | currency: 'COP' : 'code' : '1.0-2')
-              }}
+              {{ current.amount === null ? 'Sin tarifa aplicable' : (current.amount | cop) }}
             </dd>
             @if (current.rateEffectiveFrom; as effectiveFrom) {
               <dd class="text-muted">
-                Rate effective {{ effectiveFrom | date: 'mediumDate' : 'UTC' }}
+                Vigente desde el {{ effectiveFrom | date: 'mediumDate' : 'UTC' }}
               </dd>
             }
           </div>
         </dl>
       }
     } @else {
-      <p class="text-muted">No financial membership configured.</p>
+      <p class="text-muted">Sin tarifa asignada.</p>
     }
 
     @if (success()) {
@@ -53,29 +49,29 @@
     }
     @if (editing()) {
       <h3 #changeHeading tabindex="-1" class="mt-4 border-t border-(--app-edge) pt-4 font-semibold">
-        Change financial membership
+        Cambiar membresía
       </h3>
-      <p class="mt-1 text-muted">This does not change the athlete’s training schedule.</p>
+      <p class="mt-1 text-muted">El cambio no modifica el horario de entrenamiento.</p>
       @if (error()) {
         <p role="alert" class="mt-2 text-(--app-error)">{{ error() }}</p>
       }
       <form #membershipForm class="mt-3" (submit)="save($event, membershipForm)">
         <fieldset [disabled]="busy()" class="grid gap-3">
           <label class="finance-field" for="membership-kind">
-            Membership type
+            Tipo de membresía
             <select
               id="membership-kind"
               #typeSelect
               [value]="kind()"
               (change)="kind.set(typeSelect.value)"
             >
-              <option value="plan">Standard plan</option>
-              <option value="custom">Custom rate</option>
-              <option value="unconfigured">Unconfigured</option>
+              <option value="plan">Plan estándar</option>
+              <option value="custom">Tarifa personalizada</option>
+              <option value="unconfigured">Sin tarifa asignada</option>
             </select>
           </label>
           <label class="finance-field" for="membership-date">
-            Effective from
+            Vigente desde
             <input
               type="date"
               id="membership-date"
@@ -89,7 +85,7 @@
           @switch (kind()) {
             @case ('plan') {
               @if (plans.isLoading()) {
-                <p role="status" class="text-muted">Loading standard plans…</p>
+                <p role="status" class="text-muted">Cargando planes…</p>
               } @else if (plans.error()) {
                 <p role="alert" class="text-(--app-error)">{{ plansError() }}</p>
                 <button
@@ -97,11 +93,11 @@
                   class="finance-action justify-self-start"
                   (click)="plans.reload()"
                 >
-                  Reload standard plans
+                  Volver a cargar los planes
                 </button>
               } @else if (planOptions().length) {
                 <label class="finance-field" for="membership-plan">
-                  Standard plan
+                  Plan estándar
                   <select
                     id="membership-plan"
                     #planPicker
@@ -109,7 +105,7 @@
                     [value]="selectedPlan()"
                     (change)="selectedPlan.set(planPicker.value)"
                   >
-                    <option value="">Choose a plan</option>
+                    <option value="">Selecciona un plan</option>
                     @for (plan of planOptions(); track plan.id) {
                       <option [value]="plan.id">{{ plan.name }}</option>
                     }
@@ -117,21 +113,21 @@
                 </label>
                 @if (selectedRate(); as rate) {
                   <p class="text-muted">
-                    Monthly rate on that date:
-                    <strong class="text-foreground tabular-nums">{{
-                      rate.amount | currency: 'COP' : 'code' : '1.0-2'
-                    }}</strong>
+                    Tarifa mensual para esa fecha:
+                    <strong class="text-foreground tabular-nums">{{ rate.amount | cop }}</strong>
                   </p>
                 } @else if (selectedPlan() && selectedDate()) {
-                  <p class="text-(--app-warning)">This plan has no rate on the chosen date.</p>
+                  <p class="text-(--app-warning)">
+                    Este plan no tiene tarifa para la fecha elegida.
+                  </p>
                 }
               } @else {
-                <p class="text-muted">No standard plans are available for assignment.</p>
+                <p class="text-muted">No hay planes disponibles para asignar.</p>
               }
             }
             @case ('custom') {
               <label class="finance-field" for="membership-amount">
-                Custom monthly rate (COP)
+                Tarifa mensual personalizada (COP)
                 <input
                   type="number"
                   id="membership-amount"
@@ -146,7 +142,8 @@
             }
             @case ('unconfigured') {
               <p class="text-muted">
-                No recurring rate will apply from this date unless a later membership is scheduled.
+                No se cobrará una mensualidad desde esta fecha, salvo que haya un cambio posterior
+                programado.
               </p>
             }
           }
@@ -157,43 +154,40 @@
             class="finance-action finance-primary"
             [disabled]="busy() || (kind() === 'plan' && !selectedRate())"
           >
-            Save membership
+            Guardar membresía
           </button>
           <button type="button" class="finance-action" [disabled]="busy()" (click)="closeEditor()">
-            Cancel
+            Cancelar
           </button>
         </div>
         @if (busy()) {
-          <p role="status" class="mt-2 text-muted">Saving membership…</p>
+          <p role="status" class="mt-2 text-muted">Guardando membresía…</p>
         }
       </form>
     }
 
     @if (assignmentHistory().length) {
       <details class="mt-4 border-t border-(--app-edge) pt-2">
-        <summary class="cursor-pointer py-2 font-medium">
-          Membership history and scheduled changes
-        </summary>
+        <summary class="cursor-pointer py-2 font-medium">Historial y cambios programados</summary>
         <ul class="divide-y divide-(--app-edge)">
           @for (change of assignmentHistory(); track change.effectiveFrom) {
             <li class="flex flex-wrap items-start justify-between gap-2 py-2">
               <div class="min-w-0">
                 <p class="font-medium wrap-anywhere">
                   {{
-                    change.planName ?? (change.kind === 'custom' ? 'Custom rate' : 'Unconfigured')
+                    change.planName ??
+                      (change.kind === 'custom' ? 'Tarifa personalizada' : 'Sin tarifa asignada')
                   }}
                 </p>
                 <time class="text-muted" [attr.datetime]="change.effectiveFrom">{{
                   change.effectiveFrom | date: 'mediumDate' : 'UTC'
                 }}</time>
                 @if (change.effectiveFrom > record.today) {
-                  <span class="ms-2 text-muted">Scheduled</span>
+                  <span class="ms-2 text-muted">Programado</span>
                 }
               </div>
               @if (change.amount !== null) {
-                <span class="font-medium tabular-nums">{{
-                  change.amount | currency: 'COP' : 'code' : '1.0-2'
-                }}</span>
+                <span class="font-medium tabular-nums">{{ change.amount | cop }}</span>
               }
             </li>
           }
@@ -203,9 +197,9 @@
   } @else if (membership.error()) {
     <p role="alert" class="text-(--app-error)">{{ loadError() }}</p>
     <button type="button" class="finance-action mt-3" (click)="membership.reload()">
-      Try again
+      Reintentar
     </button>
   } @else {
-    <p role="status" class="text-muted">Loading financial membership…</p>
+    <p role="status" class="text-muted">Cargando membresía…</p>
   }
 </section>

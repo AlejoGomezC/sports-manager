@@ -16,6 +16,7 @@ internal static class FinanceEndpoints
     {
         var group = app.MapGroup("/api/finances").RequireAuthorization()
             .AddEndpointFilter(ProtectResponseAsync);
+        BillingEndpoints.Map(group);
         var plans = group.MapGroup("/plans");
         plans.MapGet("", async (FinanceStore store, TimeProvider clock, CancellationToken token) =>
             Results.Ok(await store.ListPlansAsync(Today(clock), token)));

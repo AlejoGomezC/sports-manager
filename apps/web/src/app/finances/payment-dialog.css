@@ -1,0 +1,88 @@
+.payment-dialog {
+  inset: 0;
+  margin: auto;
+  inline-size: min(42rem, calc(100% - 2rem));
+  max-inline-size: 100%;
+  max-block-size: calc(100dvh - 2rem);
+  border: 1px solid var(--app-edge);
+  border-radius: var(--app-radius-overlay);
+  background: var(--app-surface);
+  color: var(--app-foreground);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.payment-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.payment-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-group);
+  border-block-end: 1px solid var(--app-edge);
+  background: var(--app-surface);
+  padding: var(--app-space-group) var(--app-panel-padding);
+}
+
+.payment-body {
+  padding: var(--app-panel-padding);
+}
+
+.payment-section {
+  min-inline-size: 0;
+  border: 1px solid var(--app-edge);
+  border-radius: var(--app-radius-control);
+  padding: var(--app-space-group);
+}
+
+.payment-periods {
+  max-block-size: 18rem;
+  overflow: auto;
+}
+
+.payment-period,
+.payment-person {
+  min-block-size: var(--app-touch-target);
+  padding-block: 0.5rem;
+}
+
+.payment-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.payment-period > :last-child {
+  margin-inline-start: auto;
+}
+
+.payment-person {
+  display: flex;
+  inline-size: 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  text-align: start;
+}
+
+.payment-person:hover {
+  text-decoration: underline;
+}
+
+@media (width < 40rem) {
+  .payment-dialog {
+    inline-size: 100%;
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+}

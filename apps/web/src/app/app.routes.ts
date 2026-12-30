@@ -9,22 +9,28 @@ export const routes: Routes = [
     path: 'login',
     component: Login,
     canActivate: [redirectAdministrator],
-    title: 'Sign in | Sports Manager',
+    title: 'Iniciar sesión | Sports Manager',
   },
   {
     path: '',
     component: AppShell,
     canActivateChild: [requireAdministrator],
     children: [
-      { path: '', pathMatch: 'full', component: Overview, title: 'Overview | Sports Manager' },
+      { path: '', pathMatch: 'full', component: Overview, title: 'Resumen | Sports Manager' },
       {
         path: 'finances',
         children: [
-          { path: '', pathMatch: 'full', redirectTo: 'plans' },
+          { path: '', pathMatch: 'full', redirectTo: 'collections' },
+          {
+            path: 'collections',
+            loadComponent: () =>
+              import('./finances/collections').then((module) => module.CollectionsPage),
+            title: 'Recaudos | Sports Manager',
+          },
           {
             path: 'plans',
             loadComponent: () => import('./finances/plans').then((module) => module.PlansPage),
-            title: 'Membership plans | Sports Manager',
+            title: 'Planes | Sports Manager',
           },
         ],
       },
@@ -35,31 +41,31 @@ export const routes: Routes = [
             path: '',
             loadComponent: () =>
               import('./members/members-index').then((module) => module.MembersIndex),
-            title: 'Members | Sports Manager',
+            title: 'Deportistas | Sports Manager',
           },
           {
             path: 'new',
             loadComponent: () =>
               import('./members/athlete-form').then((module) => module.AthleteForm),
-            title: 'Register athlete | Sports Manager',
+            title: 'Registrar deportista | Sports Manager',
           },
           {
             path: ':id/edit',
             loadComponent: () =>
               import('./members/athlete-form').then((module) => module.AthleteForm),
-            title: 'Edit athlete | Sports Manager',
+            title: 'Editar deportista | Sports Manager',
           },
           {
             path: ':id/contacts/:contactId/edit',
             loadComponent: () =>
               import('./members/contact-form').then((module) => module.ContactForm),
-            title: 'Edit related contact | Sports Manager',
+            title: 'Editar contacto relacionado | Sports Manager',
           },
           {
             path: ':id',
             loadComponent: () =>
               import('./members/athlete-profile').then((module) => module.AthleteProfilePage),
-            title: 'Athlete profile | Sports Manager',
+            title: 'Perfil del deportista | Sports Manager',
           },
         ],
       },

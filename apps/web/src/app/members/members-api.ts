@@ -1,8 +1,23 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { spanishProblem } from '../shared/spanish';
 import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 
-export type MemberStatus = 'active' | 'inactive';
+export type MemberStatus = 'active' | 'inactive' | 'suspended';
+
+interface LifecycleChange {
+  effectiveFrom: string;
+  status: MemberStatus;
+  returnDate: string | null;
+  reason: string | null;
+  superseded: boolean;
+}
+
+interface Lifecycle {
+  today: string;
+  status: MemberStatus;
+  changes: LifecycleChange[];
+}
 
 export interface AthleteSummary {
   id: string;
@@ -47,20 +62,20 @@ export interface ContactLink extends Responsibilities {
 }
 
 export const trainingDays = [
-  { value: 1, label: 'Monday', short: 'Mon' },
-  { value: 2, label: 'Tuesday', short: 'Tue' },
-  { value: 3, label: 'Wednesday', short: 'Wed' },
-  { value: 4, label: 'Thursday', short: 'Thu' },
-  { value: 5, label: 'Friday', short: 'Fri' },
-  { value: 6, label: 'Saturday', short: 'Sat' },
-  { value: 7, label: 'Sunday', short: 'Sun' },
+  { value: 1, label: 'Lunes', short: 'Lun' },
+  { value: 2, label: 'Martes', short: 'Mar' },
+  { value: 3, label: 'Miércoles', short: 'Mié' },
+  { value: 4, label: 'Jueves', short: 'Jue' },
+  { value: 5, label: 'Viernes', short: 'Vie' },
+  { value: 6, label: 'Sábado', short: 'Sáb' },
+  { value: 7, label: 'Domingo', short: 'Dom' },
 ] as const;
 
 export const scheduleOptions = [
-  { value: 'weekday', label: 'Weekdays only' },
-  { value: 'weekend', label: 'Weekends only' },
-  { value: 'both', label: 'Weekdays and weekends' },
-  { value: 'none', label: 'No schedule' },
+  { value: 'weekday', label: 'Entre semana' },
+  { value: 'weekend', label: 'Fines de semana' },
+  { value: 'both', label: 'Entre semana y fines de semana' },
+  { value: 'none', label: 'Sin horario' },
 ] as const;
 
 export type ScheduleClassification = (typeof scheduleOptions)[number]['value'];
@@ -93,7 +108,7 @@ export interface DirectoryPage {
   page: number;
   pageSize: number;
   totalMatches: number;
-  counts: { total: number; active: number; inactive: number; under18: number };
+  counts: { total: number; active: number; inactive: number; suspended: number; under18: number };
 }
 
 export interface DirectoryQuery {
@@ -121,7 +136,7 @@ export function trainingDuration(minutes: number): string {
 }
 
 export function scheduleLabel(value: ScheduleClassification): string {
-  return scheduleOptions.find((option) => option.value === value)?.label ?? 'No schedule';
+  return scheduleOptions.find((option) => option.value === value)?.label ?? 'Sin horario';
 }
 
 export interface AthleteInput {
@@ -167,8 +182,19 @@ export class MembersApi {
     return this.http.get<DirectoryPage>(base + '/directory', { params });
   }
 
-  setStatus(id: string, status: MemberStatus): Observable<void> {
+  setStatus(id: string, status: 'active' | 'inactive'): Observable<void> {
     return this.write<void>('PUT', this.athleteUrl(id) + '/status', { status });
+  }
+
+  lifecycle(id: string): Observable<Lifecycle> {
+    return this.http.get<Lifecycle>(this.athleteUrl(id) + '/lifecycle');
+  }
+
+  suspend(
+    id: string,
+    input: { startDate: string; returnDate: string | null; reason: string },
+  ): Observable<Lifecycle> {
+    return this.write('PUT', this.athleteUrl(id) + '/suspension', input);
   }
 
   schedule(id: string): Observable<TrainingSchedule> {
@@ -234,21 +260,11 @@ export class MembersApi {
 export function memberError(error: unknown, fallback: string): string {
   if (!(error instanceof HttpErrorResponse)) return fallback;
   if (error.status === 401 || error.status === 403)
-    return 'Your session is no longer authorized. Sign in again.';
-  if (error.status === 404) return 'This record could not be found.';
-  if (error.status === 409)
-    return 'A document already exists or this record changed. Check the details and try again.';
-  if (error.status !== 400) return fallback;
-
-  const problem: unknown = error.error;
-  if (typeof problem !== 'object' || problem === null || !('errors' in problem)) return fallback;
-  const errors = problem.errors;
-  if (typeof errors !== 'object' || errors === null) return fallback;
-
-  const messages = Object.values(errors)
-    .flatMap((value: unknown) => (Array.isArray(value) ? value : []))
-    .filter((value: unknown): value is string => typeof value === 'string');
-  return messages.length ? messages.join(' ') : fallback;
+    return 'Tu sesión terminó. Inicia sesión de nuevo.';
+  if (error.status === 404) return 'No se encontró el registro.';
+  const conflict =
+    'El documento ya existe o el registro cambió. Revisa los datos e inténtalo de nuevo.';
+  return spanishProblem(error.error, error.status === 409 ? conflict : fallback);
 }
 
 export function field(data: FormData, key: string): string {

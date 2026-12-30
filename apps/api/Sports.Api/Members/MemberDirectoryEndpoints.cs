@@ -16,6 +16,8 @@ internal static class MemberDirectoryEndpoints
     {
         group.MapGet("/directory", FindMembersAsync);
         group.MapPut("/athletes/{id:guid}/status", UpdateStatusAsync).ProtectWrite(1024);
+        group.MapGet("/athletes/{id:guid}/lifecycle", GetLifecycleAsync);
+        group.MapPut("/athletes/{id:guid}/suspension", SuspendAsync).ProtectWrite(4096);
         group.MapGet("/athletes/{id:guid}/schedule", GetScheduleAsync);
         group.MapPut("/athletes/{id:guid}/schedule", UpdateScheduleAsync).ProtectWrite(ScheduleMaxRequestBytes);
     }
@@ -68,7 +70,7 @@ internal static class MemberDirectoryEndpoints
     }
 
     private static bool ValidBasicFilters(MemberDirectoryQuery request) =>
-        request.Status is (null or "active" or "inactive") &&
+        request.Status is (null or "active" or "inactive" or "suspended") &&
         request.Age is (null or "minor" or "adult") &&
         (request.DocumentType is null || MemberRules.IsDocumentType(request.DocumentType));
 
@@ -84,7 +86,7 @@ internal static class MemberDirectoryEndpoints
         !(request.TrainingFrom >= request.TrainingTo);
 
     private static async Task<IResult> UpdateStatusAsync(
-        Guid id, StatusInput input, MemberDirectoryStore store, CancellationToken cancellationToken)
+        Guid id, StatusInput input, MemberDirectoryStore store, TimeProvider clock, CancellationToken cancellationToken)
     {
         if (input.Status is not ("active" or "inactive"))
         {
@@ -94,7 +96,45 @@ internal static class MemberDirectoryEndpoints
             });
         }
 
-        return await store.SetStatusAsync(id, input.Status, cancellationToken) ? Results.NoContent() : Results.NotFound();
+        var today = MemberRules.ClubDate(clock.GetUtcNow());
+        var change = new AthleteLifecycleChange(today, input.Status, null, null);
+        return await store.SetStatusAsync(id, today, change, cancellationToken) == MemberWriteStatus.Saved
+            ? Results.NoContent() : Results.NotFound();
+    }
+
+    private static async Task<IResult> GetLifecycleAsync(
+        Guid id, MemberDirectoryStore store, TimeProvider clock, CancellationToken cancellationToken) =>
+        await store.ReadLifecycleAsync(id, MemberRules.ClubDate(clock.GetUtcNow()), cancellationToken) is { } lifecycle
+            ? Results.Ok(lifecycle) : Results.NotFound();
+
+    private static async Task<IResult> SuspendAsync(
+        Guid id, SuspensionInput input, MemberDirectoryStore store, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        var today = MemberRules.ClubDate(clock.GetUtcNow());
+        var reason = input.Reason?.Trim();
+        if (input.StartDate is not { } start || start < today || input.ReturnDate <= start ||
+            reason is not { Length: > 0 and <= 500 } || reason.Contains('\0'))
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                ["suspension"] = ["Use a start date from today onward, an optional later return date, and a reason of up to 500 characters."],
+            });
+        }
+
+        var change = new AthleteLifecycleChange(start, "suspended", input.ReturnDate, reason);
+        var result = await store.SetStatusAsync(id, today, change, cancellationToken);
+        if (result == MemberWriteStatus.NotFound)
+        {
+            return Results.NotFound();
+        }
+
+        if (result == MemberWriteStatus.Conflict)
+        {
+            return Results.Problem(statusCode: 409, title: "Suspension conflicts with the lifecycle.",
+                detail: "Choose an active period that does not overlap another recorded status change.");
+        }
+
+        return Results.Ok(await store.ReadLifecycleAsync(id, today, cancellationToken));
     }
 
     private static async Task<IResult> GetScheduleAsync(Guid id, MemberDirectoryStore store, CancellationToken cancellationToken)
@@ -151,6 +191,7 @@ internal static class MemberDirectoryEndpoints
         : new TimeOnly(minute / 60, minute % 60).ToString(ClockFormat, CultureInfo.InvariantCulture);
 
     private sealed record StatusInput(string? Status);
+    private sealed record SuspensionInput(DateOnly? StartDate, DateOnly? ReturnDate, string? Reason);
     private sealed record SlotInput(int Day, string? Start, string? End);
     private sealed record ScheduleInput(IReadOnlyList<SlotInput?>? Slots);
     private sealed record ScheduleResponse(IReadOnlyList<SlotInput> Slots, int Frequency, int TotalMinutes, string Classification);

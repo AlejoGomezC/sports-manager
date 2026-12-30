@@ -22,14 +22,28 @@ public sealed class MemberDirectoryStore
     {
         var cutoff = AdultBirthCutoff(today);
         var roster = db.Set<Athlete>().AsNoTracking();
-        var counts = await roster.GroupBy(_ => 1).Select(group => new MemberDirectoryCounts(
+        var lifecycle = MemberLifecycleStore.Latest(db, today);
+        var statuses = roster.Select(athlete => new
+        {
+            athlete.Id,
+            Status = lifecycle.Where(change => change.AthleteId == athlete.Id)
+                .Select(change => change.ReturnDate <= today ? "active" : change.Status)
+                .FirstOrDefault() ?? athlete.Status,
+        });
+        var counts = await (from athlete in roster join state in statuses on athlete.Id equals state.Id
+            select new { state.Status, athlete.DateOfBirth }).GroupBy(_ => 1).Select(group => new MemberDirectoryCounts(
             group.Count(),
             group.Count(athlete => athlete.Status == "active"),
             group.Count(athlete => athlete.Status == "inactive"),
-            group.Count(athlete => athlete.DateOfBirth > cutoff)))
-            .SingleOrDefaultAsync(cancellationToken) ?? new MemberDirectoryCounts(0, 0, 0, 0);
+            group.Count(athlete => athlete.DateOfBirth > cutoff),
+            group.Count(athlete => athlete.Status == "suspended")))
+            .SingleOrDefaultAsync(cancellationToken) ?? new MemberDirectoryCounts(0, 0, 0, 0, 0);
 
         var candidates = ApplyScheduleFilters(ApplyCriteria(roster, request, cutoff), request);
+        if (request.Status is { } status)
+        {
+            candidates = candidates.Where(athlete => statuses.Any(state => state.Id == athlete.Id && state.Status == status));
+        }
         var total = await candidates.CountAsync(cancellationToken);
         var maxPage = total == 0 ? 1 : (total - 1) / request.PageSize + 1;
         var page = Math.Min(request.Page, maxPage);
@@ -40,7 +54,7 @@ public sealed class MemberDirectoryStore
                 athlete.Id,
                 athlete.FirstNames,
                 athlete.LastNames,
-                athlete.Status,
+                Status = statuses.Where(state => state.Id == athlete.Id).Select(state => state.Status).First(),
                 athlete.DocumentType,
                 athlete.DocumentNumber,
                 athlete.DateOfBirth,
@@ -74,12 +88,78 @@ public sealed class MemberDirectoryStore
     }
 
     /// <summary>Changes status without replacing the athlete or related data.</summary>
-    public async Task<bool> SetStatusAsync(Guid id, string status, CancellationToken cancellationToken)
+    public async Task<MemberWriteStatus> SetStatusAsync(
+        Guid id, DateOnly today, AthleteLifecycleChange change, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var revision = Guid.NewGuid();
-        return await db.Set<Athlete>().Where(athlete => athlete.Id == id)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(athlete => athlete.Status, status)
-                .SetProperty(athlete => athlete.Revision, revision), cancellationToken) == 1;
+        if (await db.Set<Athlete>().Where(athlete => athlete.Id == id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(athlete => athlete.Revision, revision), cancellationToken) == 0)
+        {
+            return MemberWriteStatus.NotFound;
+        }
+
+        var latest = await MemberLifecycleStore.Latest(db, change.EffectiveFrom)
+            .SingleOrDefaultAsync(entry => entry.AthleteId == id, cancellationToken);
+        if (change.Status == "suspended" && latest?.ToRecord() != change &&
+            (latest?.ToRecord().StatusOn(change.EffectiveFrom) != "active" ||
+             await MemberLifecycleStore.Applicable(db).AnyAsync(entry =>
+                 entry.AthleteId == id && entry.EffectiveFrom > change.EffectiveFrom &&
+                 (change.ReturnDate == null || entry.EffectiveFrom < change.ReturnDate), cancellationToken)))
+        {
+            return MemberWriteStatus.Conflict;
+        }
+
+        if (latest?.ToRecord() != change && (change.Status == "suspended" ||
+            latest?.ToRecord().StatusOn(today) != change.Status))
+        {
+            db.Add(new AthleteLifecycleEntry { AthleteId = id, EffectiveFrom = change.EffectiveFrom,
+                Status = change.Status, ReturnDate = change.ReturnDate, Reason = change.Reason });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return MemberWriteStatus.Saved;
+    }
+
+    /// <summary>Reads administrative status and effective-dated history.</summary>
+    public async Task<AthleteLifecycle?> ReadLifecycleAsync(Guid id, DateOnly today, CancellationToken cancellationToken)
+    {
+        var status = await db.Set<Athlete>().Where(athlete => athlete.Id == id)
+            .Select(athlete => athlete.Status).SingleOrDefaultAsync(cancellationToken);
+        if (status is null)
+        {
+            return null;
+        }
+
+        var entries = await MemberLifecycleStore.History(db, id).ToListAsync(cancellationToken);
+        var changes = entries.Select(entry => entry.ToRecord() with
+        {
+            Superseded = entry.Status == "suspended" && entries.Exists(departure =>
+                departure.Status == "inactive" && departure.Id > entry.Id &&
+                departure.EffectiveFrom <= entry.EffectiveFrom),
+        }).ToList();
+        var current = changes.FindLast(change => !change.Superseded && change.EffectiveFrom <= today);
+        return new(today, current?.StatusOn(today) ?? status, changes);
+    }
+
+    /// <summary>Returns enrollment, lifecycle history and actual recurring slots for billing.</summary>
+    public async Task<IReadOnlyList<BillingAthlete>> ListBillingAthletesAsync(
+        CancellationToken cancellationToken, Guid? athleteId = null)
+    {
+        var athletes = await db.Set<Athlete>().AsNoTracking()
+            .Where(athlete => athleteId == null || athlete.Id == athleteId)
+            .Select(athlete => new { athlete.Id, athlete.FirstNames, athlete.LastNames, athlete.EnrollmentDate })
+            .ToListAsync(cancellationToken);
+        var history = (await MemberLifecycleStore.Applicable(db).AsNoTracking()
+            .Where(change => athleteId == null || change.AthleteId == athleteId)
+            .OrderBy(change => change.EffectiveFrom).ThenBy(change => change.Id).ToListAsync(cancellationToken))
+            .ToLookup(change => change.AthleteId, change => change.ToRecord());
+        var training = (await db.Set<AthleteTrainingSlot>().AsNoTracking()
+            .Where(slot => athleteId == null || slot.AthleteId == athleteId).ToListAsync(cancellationToken))
+            .ToLookup(slot => slot.AthleteId, slot => new RecurringTrainingSlot(slot.Day, slot.Start, slot.End));
+        return athletes.Select(athlete => new BillingAthlete(athlete.Id, athlete.FirstNames + " " + athlete.LastNames,
+            athlete.EnrollmentDate, training[athlete.Id].ToArray(), history[athlete.Id].ToArray())).ToArray();
     }
 
     /// <summary>Returns null for an unknown athlete and an empty schedule for unassigned times.</summary>
@@ -141,11 +221,6 @@ public sealed class MemberDirectoryStore
         if (request.Search is { Length: > 0 } search)
         {
             query = Search(query, search);
-        }
-
-        if (request.Status is { } status)
-        {
-            query = query.Where(athlete => athlete.Status == status);
         }
 
         query = request.Age switch

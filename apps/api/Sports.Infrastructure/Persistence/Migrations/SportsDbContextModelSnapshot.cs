@@ -6,7 +6,7 @@ namespace Sports.Infrastructure.Persistence.Migrations;
 [DbContext(typeof(SportsDbContext))]
 internal sealed class SportsDbContextModelSnapshot : ModelSnapshot
 {
-    protected override void BuildModel(ModelBuilder modelBuilder) => FinancialFoundationsMigrationModel.Build(modelBuilder);
+    protected override void BuildModel(ModelBuilder modelBuilder) => BillingCollectionsMigrationModel.Build(modelBuilder);
 }
 
 // Baseline model for the initial migration. Future migrations update the snapshot, not this model.

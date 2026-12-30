@@ -111,7 +111,7 @@ export class AthleteSchedule {
           this.focusAfterRender('[data-edit-schedule]');
         },
         error: (error: unknown) =>
-          this.error.set(memberError(error, 'The schedule could not be saved.')),
+          this.error.set(memberError(error, 'No se pudo guardar el horario.')),
       });
   }
 

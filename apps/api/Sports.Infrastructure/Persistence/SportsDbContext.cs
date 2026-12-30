@@ -15,7 +15,9 @@ internal sealed class SportsDbContext(DbContextOptions<SportsDbContext> options)
     {
         MemberModel.Configure(modelBuilder);
         TrainingModel.Configure(modelBuilder);
+        MemberLifecycleStore.Configure(modelBuilder);
         FinanceModel.Configure(modelBuilder);
+        BillingModel.Configure(modelBuilder);
 
         modelBuilder.Entity<Administrator>(entity =>
         {

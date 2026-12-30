@@ -15,6 +15,9 @@ AuthEndpoints.AddAuthentication(builder);
 MemberStore.Register(builder.Services);
 MemberDirectoryStore.Register(builder.Services);
 FinanceStore.Register(builder.Services);
+BillingStore.Register(builder.Services);
+builder.Services.AddSingleton(BillingSettings.Read(builder.Configuration));
+builder.Services.AddHostedService<MonthlyBillingWorker>();
 
 if (builder.Environment.IsDevelopment())
 {

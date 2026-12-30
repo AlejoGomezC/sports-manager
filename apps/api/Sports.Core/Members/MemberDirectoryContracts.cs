@@ -17,7 +17,7 @@ public sealed record MemberDirectoryQuery(
     int? TrainingTo);
 
 /// <summary>Whole-roster statistics, unaffected by filters or pagination.</summary>
-public sealed record MemberDirectoryCounts(int Total, int Active, int Inactive, int Under18);
+public sealed record MemberDirectoryCounts(int Total, int Active, int Inactive, int Under18, int Suspended);
 
 /// <summary>Minimal information needed to locate and distinguish directory results.</summary>
 public sealed record MemberDirectoryItem(

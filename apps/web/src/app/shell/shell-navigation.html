@@ -1,4 +1,4 @@
-<nav aria-label="Primary navigation">
+<nav aria-label="Navegación principal">
   <ul class="grid list-none gap-1 p-0">
     @for (destination of destinations; track destination.label) {
       <li>
@@ -26,7 +26,7 @@
 
 <div class="sidebar-tools">
   <fieldset>
-    <legend class="mb-2 px-2 text-meta font-medium text-muted">Theme</legend>
+    <legend class="mb-2 px-2 text-meta font-medium text-muted">Apariencia</legend>
     <div class="theme-options">
       @for (option of themeOptions; track option.value) {
         <label class="theme-option">
@@ -61,7 +61,7 @@
       />
     </span>
     <span
-      ><strong class="block font-semibold">Administrator</strong
+      ><strong class="block font-semibold">Administrador</strong
       ><span class="block text-meta break-all text-muted">{{
         auth.administrator()?.email
       }}</span></span
@@ -73,10 +73,12 @@
     [disabled]="signingOut()"
     (click)="signOut()"
   >
-    {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+    {{ signingOut() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
   </button>
   @if (signOutError()) {
-    <p role="alert" class="px-2 text-[var(--app-error)]">Could not sign out. Try again.</p>
+    <p role="alert" class="px-2 text-[var(--app-error)]">
+      No se pudo cerrar la sesión. Inténtalo de nuevo.
+    </p>
   }
 </div>
 
@@ -90,7 +92,7 @@
     <ng-container *ngTemplateOutlet="destinationIcon; context: { $implicit: destination }" />
     <span class="nav-label">
       {{ destination.label }}
-      <span class="block text-meta" aria-hidden="true">Unavailable</span>
+      <span class="block text-meta" aria-hidden="true">No disponible</span>
     </span>
   </span>
 </ng-template>

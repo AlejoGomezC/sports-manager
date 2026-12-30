@@ -149,26 +149,26 @@ export class ContactLinks {
     editing: ContactDraft | null,
   ): string {
     if (!person?.firstNames || !person.phone)
-      return 'Choose a contact or enter a name and phone number.';
+      return 'Selecciona un contacto o ingresa su nombre y teléfono.';
     if (!(
       roles.isGuardian ||
       roles.isPrimaryContact ||
       roles.isResponsibleForPayment ||
       roles.isEmergencyContact
     )) {
-      return 'Choose at least one responsibility.';
+      return 'Selecciona al menos una responsabilidad.';
     }
     if (roles.isGuardian && !roles.relationship)
-      return 'Enter the guardian’s relationship to the athlete.';
+      return 'Indica el parentesco o la relación del acudiente con el deportista.';
     if (
       roles.isGuardian &&
       !editing?.isGuardian &&
       !(person.lastNames && person.documentType && person.documentNumber)
     ) {
-      return 'A guardian needs a last name and identification document. Update this contact’s details first.';
+      return 'El acudiente debe tener apellido y documento de identificación. Actualiza primero sus datos.';
     }
     if (this.mode() === 'new' && Boolean(person.documentType) !== Boolean(person.documentNumber)) {
-      return 'Enter both parts of the document or leave them both blank.';
+      return 'Ingresa el tipo y el número de documento o deja ambos campos en blanco.';
     }
     return '';
   }

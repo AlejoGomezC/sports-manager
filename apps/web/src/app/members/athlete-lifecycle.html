@@ -1,0 +1,130 @@
+<section class="member-panel member-panel-padding" aria-labelledby="profile-participation">
+  <h2 #heading id="profile-participation" tabindex="-1" class="mb-2 text-xl font-semibold">
+    Participación
+  </h2>
+  @if (lifecycle.error()) {
+    <p role="alert" class="text-(--app-error)">{{ loadingError() }}</p>
+    <button type="button" class="member-button mt-3" (click)="lifecycle.reload()">
+      Reintentar
+    </button>
+  } @else if (lifecycle.hasValue()) {
+    @let record = lifecycle.value();
+    <p class="capitalize text-muted">
+      Estado actual: <strong class="text-foreground">{{ statusLabel(record.status) }}</strong>
+    </p>
+    @if (error()) {
+      <p role="alert" class="mt-3 text-(--app-error)">{{ error() }}</p>
+    }
+    @if (notice()) {
+      <p role="status" class="mt-3 text-(--app-success)">{{ notice() }}</p>
+    }
+    @if (action() === 'suspension') {
+      <form #suspensionForm class="mt-3 space-y-3" (submit)="suspend($event, suspensionForm)">
+        <p class="text-muted">
+          La suspensión detiene nuevos cobros cuando corresponde. No modifica las mensualidades ni
+          los pagos ya registrados.
+        </p>
+        <label class="member-field" for="suspension-start"
+          >Fecha de inicio
+          <input
+            id="suspension-start"
+            #actionStart
+            name="startDate"
+            type="date"
+            required
+            [min]="record.today"
+            [value]="record.today"
+          />
+        </label>
+        <label class="member-field" for="suspension-return"
+          >Fecha de regreso (opcional)
+          <input id="suspension-return" name="returnDate" type="date" [min]="record.today" />
+        </label>
+        <label class="member-field" for="suspension-reason"
+          >Motivo
+          <textarea
+            id="suspension-reason"
+            name="reason"
+            required
+            maxlength="500"
+            rows="2"
+          ></textarea>
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <button class="member-button member-primary" type="submit" [disabled]="busy()">
+            Guardar suspensión
+          </button>
+          <button class="member-button" type="button" [disabled]="busy()" (click)="choose(null)">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    } @else if (action(); as change) {
+      <p #confirmHeading tabindex="-1" class="mt-3 text-muted">
+        Confirmar {{ change === 'active' ? 'reactivación' : 'desactivación' }}. Las mensualidades y
+        los pagos ya registrados se conservan.
+      </p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        @if (change === 'active' || change === 'inactive') {
+          <button
+            type="button"
+            class="member-button member-primary"
+            [disabled]="busy()"
+            (click)="setStatus(change)"
+          >
+            Confirmar {{ change === 'active' ? 'reactivación' : 'desactivación' }}
+          </button>
+        }
+        <button type="button" class="member-button" [disabled]="busy()" (click)="choose(null)">
+          Cancelar
+        </button>
+      </div>
+    } @else {
+      <div class="mt-3 flex flex-wrap gap-2">
+        @if (record.status === 'active') {
+          <button type="button" class="member-button" (click)="choose('suspension')">
+            Programar suspensión
+          </button>
+        }
+        @if (record.status !== 'inactive') {
+          <button type="button" class="member-button" (click)="choose('inactive')">
+            Desactivar
+          </button>
+        }
+        @if (record.status !== 'active') {
+          <button type="button" class="member-button" (click)="choose('active')">Reactivar</button>
+        }
+      </div>
+    }
+    @if (record.changes.length) {
+      <details class="mt-4 border-t border-(--app-edge) pt-2">
+        <summary class="cursor-pointer py-2 font-medium">
+          Historial de participación y cambios programados
+        </summary>
+        <ul class="divide-y divide-(--app-edge)">
+          @for (change of record.changes; track $index) {
+            <li class="py-2">
+              <p>
+                <strong class="capitalize">{{ statusLabel(change.status) }}</strong> ·
+                {{ change.effectiveFrom | date: 'mediumDate' : 'UTC' }}
+                @if (change.superseded) {
+                  · Sin efecto
+                }
+              </p>
+              @if (change.returnDate) {
+                <p class="text-muted">
+                  Regreso: {{ change.returnDate | date: 'mediumDate' : 'UTC' }}
+                </p>
+              }
+              @if (change.reason) {
+                <p class="text-muted wrap-anywhere">{{ change.reason }}</p>
+              }
+            </li>
+          }
+        </ul>
+      </details>
+    }
+  } @else {
+    <p role="status" class="text-muted">Cargando participación…</p>
+  }
+</section>

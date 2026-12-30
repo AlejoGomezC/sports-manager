@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -13,11 +13,12 @@ import {
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
+import { CopPipe } from './cop';
 import { FinancesApi, MembershipInput, financeError, rateOn, textField } from './finances-api';
 
 @Component({
   selector: 'app-athlete-membership',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CopPipe, DatePipe],
   templateUrl: './athlete-membership.html',
   styleUrl: './finances.css',
 })
@@ -51,10 +52,10 @@ export class AthleteMembership {
     return plan ? rateOn(plan.rates, this.selectedDate()) : undefined;
   });
   protected readonly loadError = computed(() =>
-    financeError(this.membership.error(), 'Financial membership could not be loaded.'),
+    financeError(this.membership.error(), 'No se pudo cargar la membresía.'),
   );
   protected readonly plansError = computed(() =>
-    financeError(this.plans.error(), 'Membership plans could not be loaded.'),
+    financeError(this.plans.error(), 'No se pudieron cargar los planes.'),
   );
   protected readonly assignmentHistory = computed(() =>
     this.membership.hasValue()
@@ -102,12 +103,12 @@ export class AthleteMembership {
         next: (membership) => {
           if (id !== this.athleteId()) return;
           this.membership.set(membership);
-          this.success.set('Financial membership saved.');
+          this.success.set('Membresía guardada.');
           this.closeEditor();
         },
         error: (error: unknown) => {
           if (id === this.athleteId()) {
-            this.error.set(financeError(error, 'Financial membership could not be saved.'));
+            this.error.set(financeError(error, 'No se pudo guardar la membresía.'));
           }
         },
       });

@@ -1,12 +1,12 @@
 <section class="member-panel member-panel-padding" aria-labelledby="links-title">
   <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
     <div>
-      <h2 id="links-title" class="text-xl font-semibold tracking-tight">Related contacts</h2>
+      <h2 id="links-title" class="text-xl font-semibold tracking-tight">Contactos relacionados</h2>
       @if (minor()) {
-        <p class="mt-1 text-muted">At least one guardian is required for athletes under 18.</p>
+        <p class="mt-1 text-muted">Los menores de 18 años deben tener al menos un acudiente.</p>
       }
     </div>
-    <button #add type="button" class="member-button" (click)="open(add)">Add contact</button>
+    <button #add type="button" class="member-button" (click)="open(add)">Agregar contacto</button>
   </div>
   <ul class="grid gap-3">
     @for (link of links(); track link.key) {
@@ -24,41 +24,41 @@
               type="button"
               class="member-text-button"
               [attr.aria-label]="
-                'Edit link for ' + link.person.firstNames + ' ' + (link.person.lastNames ?? '')
+                'Editar vínculo for ' + link.person.firstNames + ' ' + (link.person.lastNames ?? '')
               "
               (click)="open(edit, link)"
             >
-              Edit link
+              Editar vínculo
             </button>
             <button
               type="button"
               class="member-text-button"
               [attr.aria-label]="
-                'Remove link for ' + link.person.firstNames + ' ' + (link.person.lastNames ?? '')
+                'Quitar link for ' + link.person.firstNames + ' ' + (link.person.lastNames ?? '')
               "
               (click)="remove(link.key); add.focus()"
             >
-              Remove
+              Quitar
             </button>
           </div>
         </div>
         <p class="mt-1 flex flex-wrap gap-2 text-meta text-muted">
           @if (link.isGuardian) {
-            <span>Guardian</span>
+            <span>Acudiente</span>
           }
           @if (link.isPrimaryContact) {
-            <span>Primary contact</span>
+            <span>Contacto principal</span>
           }
           @if (link.isResponsibleForPayment) {
-            <span>Payment contact</span>
+            <span>Contacto de pago</span>
           }
           @if (link.isEmergencyContact) {
-            <span>Emergency contact</span>
+            <span>Contacto de emergencia</span>
           }
         </p>
       </li>
     } @empty {
-      <li class="text-muted">No related contacts linked.</li>
+      <li class="text-muted">No hay contactos vinculados.</li>
     }
   </ul>
 </section>
@@ -71,7 +71,7 @@
 >
   @if (shown()) {
     <h2 tabindex="-1" id="contact-dialog-title" class="text-xl font-semibold tracking-tight">
-      {{ editing() ? 'Edit contact link' : 'Add related contact' }}
+      {{ editing() ? 'Editar vínculo del contacto' : 'Agregar contacto relacionado' }}
     </h2>
     @if (!editing()) {
       <div class="my-4 flex flex-wrap gap-2">
@@ -83,7 +83,7 @@
           [disabled]="!available().length"
           (click)="mode.set('existing')"
         >
-          Use existing
+          Usar contacto existente
         </button>
         <button
           type="button"
@@ -92,7 +92,7 @@
           [attr.aria-pressed]="mode() === 'new'"
           (click)="mode.set('new')"
         >
-          Create contact
+          Crear contacto
         </button>
       </div>
     }
@@ -101,13 +101,13 @@
         <app-contact-fields [contact]="editing()?.person" [guardianRequired]="guardianRole()" />
       } @else if (!editing()) {
         <label class="member-field" for="contact-search">
-          Find a contact
+          Buscar contacto
           <input #query id="contact-search" type="search" (input)="search.set(query.value)" />
         </label>
         <label class="member-field" for="existing-contact">
           Contact
           <select id="existing-contact" name="contactId" required>
-            <option value="">Choose a contact</option>
+            <option value="">Selecciona un contacto</option>
             @for (person of matching(); track person.id) {
               <option [value]="person.id">
                 {{ person.firstNames }} {{ person.lastNames
@@ -122,7 +122,7 @@
         </p>
       }
       <fieldset class="grid gap-1">
-        <legend class="font-medium">Responsibilities</legend>
+        <legend class="font-medium">Responsabilidades</legend>
         <label class="flex min-h-(--app-touch-target) items-center gap-2" for="link-guardian">
           <input
             #guardian
@@ -132,7 +132,7 @@
             [checked]="guardianRole()"
             (change)="guardianRole.set(guardian.checked)"
           />
-          Guardian
+          Acudiente
         </label>
         <label class="flex min-h-(--app-touch-target) items-center gap-2" for="link-primary">
           <input
@@ -141,7 +141,7 @@
             type="checkbox"
             [checked]="editing()?.isPrimaryContact ?? false"
           />
-          Primary contact
+          Contacto principal
         </label>
         <label class="flex min-h-(--app-touch-target) items-center gap-2" for="link-payment">
           <input
@@ -151,11 +151,9 @@
             aria-describedby="link-payment-note"
             [checked]="editing()?.isResponsibleForPayment ?? false"
           />
-          Payment contact
+          Contacto de pago
         </label>
-        <p id="link-payment-note" class="text-muted">
-          For reference only; no financial obligations are created.
-        </p>
+        <p id="link-payment-note" class="text-muted">Es solo informativo. No genera cobros.</p>
         <label class="flex min-h-(--app-touch-target) items-center gap-2" for="link-emergency">
           <input
             id="link-emergency"
@@ -163,14 +161,14 @@
             type="checkbox"
             [checked]="editing()?.isEmergencyContact ?? false"
           />
-          Emergency contact
+          Contacto de emergencia
         </label>
       </fieldset>
       <label class="member-field" for="contact-relationship">
         <span
-          >Relationship to athlete
+          >Parentesco o relación con el deportista
           @if (!guardianRole()) {
-            <span class="member-optional">(optional)</span>
+            <span class="member-optional">(opcional)</span>
           }
         </span>
         <input
@@ -178,7 +176,7 @@
           name="relationship"
           [required]="guardianRole()"
           maxlength="60"
-          placeholder="e.g. Parent"
+          placeholder="Ej.: Madre"
           [value]="editing()?.relationship ?? ''"
         />
       </label>
@@ -186,9 +184,9 @@
         <p role="alert" class="text-(--app-error)">{{ addError() }}</p>
       }
       <div class="flex flex-wrap justify-end gap-3">
-        <button type="button" class="member-button" (click)="close()">Cancel</button>
+        <button type="button" class="member-button" (click)="close()">Cancelar</button>
         <button type="submit" class="member-button member-primary">
-          {{ editing() ? 'Save link' : 'Add contact' }}
+          {{ editing() ? 'Guardar vínculo' : 'Agregar contacto' }}
         </button>
       </div>
     </form>

@@ -16,7 +16,7 @@ export class Login {
   protected readonly pending = signal(false);
   protected readonly error = signal(
     this.route.snapshot.queryParamMap.has('unavailable')
-      ? 'Sign-in service is unavailable. Try again shortly.'
+      ? 'No se puede iniciar sesión en este momento. Inténtalo de nuevo en unos minutos.'
       : '',
   );
   protected readonly expired = this.route.snapshot.queryParamMap.has('expired');
@@ -41,7 +41,7 @@ export class Login {
             void this.router.navigateByUrl('/', { replaceUrl: true });
           } else {
             this.error.set(
-              'The session could not be saved. Check that cookies are enabled and try again.',
+              'No se pudo guardar la sesión. Verifica que las cookies estén habilitadas e inténtalo de nuevo.',
             );
           }
         },
@@ -55,15 +55,15 @@ export class Login {
     const status = error instanceof HttpErrorResponse ? error.status : 0;
     switch (status) {
       case 400:
-        return 'Check your email and password and try again.';
+        return 'Revisa el correo y la contraseña e inténtalo de nuevo.';
       case 401:
-        return 'The email or password is incorrect.';
+        return 'El correo o la contraseña no son correctos.';
       case 409:
-        return 'A session already exists. Reload this page to continue.';
+        return 'Ya hay una sesión iniciada. Recarga la página para continuar.';
       case 429:
-        return 'Too many sign-in attempts. Wait a minute and try again.';
+        return 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.';
       default:
-        return 'Sign-in service is unavailable. Try again shortly.';
+        return 'No se puede iniciar sesión en este momento. Inténtalo de nuevo en unos minutos.';
     }
   }
 }

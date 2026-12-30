@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -11,14 +11,16 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
+import { CopPipe } from './cop';
 import { FinancesApi, Plan, Rate, financeError, rateOn, textField } from './finances-api';
 
 type Editor = { kind: 'create' } | { kind: 'details' | 'rate'; plan: Plan };
 
 @Component({
   selector: 'app-plans-page',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CopPipe, DatePipe, RouterLink],
   templateUrl: './plans.html',
   styleUrl: './finances.css',
 })
@@ -48,7 +50,9 @@ export class PlansPage {
   });
   protected readonly loading = this.resource.isLoading;
   protected readonly loadError = computed(() =>
-    this.resource.error() ? financeError(this.resource.error(), 'Plans could not be loaded.') : '',
+    this.resource.error()
+      ? financeError(this.resource.error(), 'No se pudieron cargar los planes.')
+      : '',
   );
 
   protected readonly editor = signal<Editor | null>(null);
@@ -89,12 +93,12 @@ export class PlansPage {
     if (editor.kind === 'create') {
       this.save(
         this.api.createPlan({ ...details, ...this.readRate(data), id: this.createId }),
-        'Membership plan created.',
+        'Plan creado.',
       );
     } else if (editor.kind === 'details') {
       this.save(
         this.api.editPlan(editor.plan, { ...details, isArchived: data.has('archive') }),
-        'Membership plan updated.',
+        'Plan actualizado.',
       );
     }
   }
@@ -111,10 +115,8 @@ export class PlansPage {
   }
 
   protected confirmRate(plan: Plan, rate: Rate & { assignedAthleteCount: number }): void {
-    this.save(
-      this.api.setRate(plan.id, rate, rate.assignedAthleteCount),
-      'Membership rate saved.',
-      () => this.backToRate(),
+    this.save(this.api.setRate(plan.id, rate, rate.assignedAthleteCount), 'Tarifa guardada.', () =>
+      this.backToRate(),
     );
   }
 
@@ -155,7 +157,7 @@ export class PlansPage {
       .subscribe({
         next: done,
         error: (error: unknown) => {
-          this.editorError.set(financeError(error, 'The request could not be completed.'));
+          this.editorError.set(financeError(error, 'No se pudo completar la operación.'));
           onError?.();
         },
       });

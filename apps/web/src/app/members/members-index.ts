@@ -1,4 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { statusLabel } from '../shared/spanish';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -46,6 +47,7 @@ export class MembersIndex {
   protected readonly scheduleOptions = scheduleOptions;
   protected readonly trainingDays = trainingDays;
   protected readonly labelForSchedule = scheduleLabel;
+  protected readonly statusLabel = statusLabel;
   protected readonly duration = trainingDuration;
   protected readonly pending = signal<string | null>(null);
   protected readonly updateMessage = signal('');
@@ -57,12 +59,13 @@ export class MembersIndex {
   });
   protected readonly counts = computed(() => {
     if (!this.directory.hasValue()) return [];
-    const { total, active, inactive, under18 } = this.directory.value().counts;
+    const { total, active, inactive, suspended, under18 } = this.directory.value().counts;
     return [
-      { label: 'Total athletes', value: total },
-      { label: 'Active', value: active },
-      { label: 'Inactive', value: inactive },
-      { label: 'Under 18', value: under18 },
+      { label: 'Total de deportistas', value: total },
+      { label: 'Activos', value: active },
+      { label: 'Suspendidos', value: suspended },
+      { label: 'Inactivos', value: inactive },
+      { label: 'Menores de 18', value: under18 },
     ];
   });
   protected readonly totalPages = computed(() => {
@@ -82,7 +85,7 @@ export class MembersIndex {
       (enrolledFrom && enrolledTo && enrolledFrom > enrolledTo) ||
       (trainingFrom && trainingTo && trainingFrom >= trainingTo)
     ) {
-      this.filterError.set('Check that the end of each date or time range follows its start.');
+      this.filterError.set('Verifica que el final de cada intervalo sea posterior al inicio.');
       return;
     }
 
@@ -129,12 +132,14 @@ export class MembersIndex {
       .subscribe({
         next: () => {
           this.updateMessage.set(
-            status === 'active' ? 'Athlete reactivated.' : 'Athlete deactivated.',
+            status === 'active' ? 'Deportista reactivado.' : 'Deportista desactivado.',
           );
           this.directory.reload();
         },
         error: (error: unknown) =>
-          this.updateError.set(memberError(error, 'The athlete status could not be updated.')),
+          this.updateError.set(
+            memberError(error, 'No se pudo actualizar el estado del deportista.'),
+          ),
       });
   }
 }

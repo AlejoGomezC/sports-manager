@@ -39,7 +39,7 @@ export class ContactForm {
       .subscribe({
         next: () => void this.router.navigate(['/members', this.id()]),
         error: (error: unknown) =>
-          this.error.set(memberError(error, 'The contact could not be saved.')),
+          this.error.set(memberError(error, 'No se pudo guardar el contacto.')),
       });
   }
 }

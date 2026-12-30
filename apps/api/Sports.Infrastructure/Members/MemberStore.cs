@@ -29,11 +29,17 @@ public sealed class MemberStore
         db.Set<Athlete>().AnyAsync(athlete => athlete.Id == id, cancellationToken);
 
     /// <summary>Lists minimal athlete data for profile navigation.</summary>
-    public async Task<IReadOnlyList<AthleteSummary>> ListAthletesAsync(CancellationToken cancellationToken) =>
-        await db.Set<Athlete>().AsNoTracking().OrderBy(athlete => athlete.LastNames)
+    public async Task<IReadOnlyList<AthleteSummary>> ListAthletesAsync(DateOnly today, CancellationToken cancellationToken)
+    {
+        var lifecycle = MemberLifecycleStore.Latest(db, today);
+        return await db.Set<Athlete>().AsNoTracking().OrderBy(athlete => athlete.LastNames)
             .ThenBy(athlete => athlete.FirstNames).ThenBy(athlete => athlete.Id)
-            .Select(athlete => new AthleteSummary(athlete.Id, athlete.FirstNames, athlete.LastNames, athlete.Status))
+            .Select(athlete => new AthleteSummary(athlete.Id, athlete.FirstNames, athlete.LastNames,
+                lifecycle.Where(change => change.AthleteId == athlete.Id)
+                    .Select(change => change.ReturnDate <= today ? "active" : change.Status)
+                    .FirstOrDefault() ?? athlete.Status))
             .ToListAsync(cancellationToken);
+    }
 
     /// <summary>Returns athlete details without loading photo bytes.</summary>
     public async Task<AthleteProfile?> FindAthleteAsync(Guid id, DateOnly today, CancellationToken cancellationToken)
@@ -55,7 +61,15 @@ public sealed class MemberStore
                 0, athlete.Photo != null, athlete.LegacyDocumentType))
             .SingleOrDefaultAsync(cancellationToken);
 
-        return profile is null ? null : profile with { Age = MemberRules.AgeOn(profile.DateOfBirth, today) };
+        if (profile is null)
+        {
+            return null;
+        }
+
+        var change = await MemberLifecycleStore.Latest(db, today)
+            .SingleOrDefaultAsync(entry => entry.AthleteId == id, cancellationToken);
+        return profile with { Age = MemberRules.AgeOn(profile.DateOfBirth, today),
+            Status = change?.ToRecord().StatusOn(today) ?? profile.Status };
     }
 
     /// <summary>Lists reusable related contacts.</summary>
@@ -70,14 +84,14 @@ public sealed class MemberStore
             .Select(ContactProjection).SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>Creates or updates an athlete and their related contact links atomically.</summary>
-    public Task<MemberWriteResult> SaveAthleteAsync(Guid? id, AthleteInput input, CancellationToken cancellationToken) =>
-        SaveAsync(() => ApplyAthleteAsync(id, input, cancellationToken), cancellationToken);
+    public Task<MemberWriteResult> SaveAthleteAsync(Guid? id, AthleteInput input, DateOnly today, CancellationToken cancellationToken) =>
+        SaveAsync(() => ApplyAthleteAsync(id, input, today, cancellationToken), cancellationToken);
 
     /// <summary>Creates or edits one shared contact without changing relationship-specific roles.</summary>
     public Task<MemberWriteResult> SaveContactAsync(Guid? id, RelatedContactInput input, CancellationToken cancellationToken) =>
         SaveAsync(() => ApplyContactAsync(id, input, cancellationToken), cancellationToken);
 
-    private async Task<MemberWriteResult> ApplyAthleteAsync(Guid? id, AthleteInput input, CancellationToken cancellationToken)
+    private async Task<MemberWriteResult> ApplyAthleteAsync(Guid? id, AthleteInput input, DateOnly today, CancellationToken cancellationToken)
     {
         var athlete = id is { } existing
             ? await db.Set<Athlete>().Include(item => item.Contacts)
@@ -97,7 +111,24 @@ public sealed class MemberStore
             return new(MemberWriteStatus.ContactsNotFound);
         }
 
+        var baseline = athlete.Status;
         athlete.Apply(input);
+        if (id is null)
+        {
+            db.Add(new AthleteLifecycleEntry { AthleteId = athlete.Id, EffectiveFrom = athlete.EnrollmentDate,
+                Status = athlete.Status });
+        }
+        else
+        {
+            athlete.Status = baseline;
+            var last = await MemberLifecycleStore.Latest(db, today)
+                .SingleOrDefaultAsync(entry => entry.AthleteId == athlete.Id, cancellationToken);
+            if (input.Status is ("active" or "inactive") &&
+                input.Status != (last?.ToRecord().StatusOn(today) ?? baseline))
+            {
+                db.Add(new AthleteLifecycleEntry { AthleteId = athlete.Id, EffectiveFrom = today, Status = input.Status });
+            }
+        }
         var links = athlete.Contacts.ToDictionary(link => link.ContactId);
         foreach (var linkInput in inputs)
         {
@@ -209,6 +240,26 @@ public sealed class MemberStore
     private async Task<MemberWriteResult> SaveAsync(
         Func<Task<MemberWriteResult>> apply, CancellationToken cancellationToken)
     {
+        const int maxAttempts = 3;
+        for (var attempt = 0; attempt < maxAttempts; attempt++)
+        {
+            try
+            {
+                return await SaveOnceAsync(apply, cancellationToken);
+            }
+            catch (Exception exception) when (exception.GetBaseException() is PostgresException
+                { SqlState: PostgresErrorCodes.SerializationFailure })
+            {
+                db.ChangeTracker.Clear();
+            }
+        }
+
+        return new(MemberWriteStatus.Conflict);
+    }
+
+    private async Task<MemberWriteResult> SaveOnceAsync(
+        Func<Task<MemberWriteResult>> apply, CancellationToken cancellationToken)
+    {
         try
         {
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
@@ -236,5 +287,5 @@ public sealed class MemberStore
     }
 
     private static bool IsConflict(PostgresException exception) =>
-        exception.SqlState is PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.SerializationFailure;
+        exception.SqlState == PostgresErrorCodes.UniqueViolation;
 }

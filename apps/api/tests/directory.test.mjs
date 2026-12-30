@@ -170,7 +170,7 @@ test("directory filters/search/counts and protected lifecycle and recurring sche
   );
   assert.equal(
     result.counts.total,
-    result.counts.active + result.counts.inactive,
+    result.counts.active + result.counts.inactive + result.counts.suspended,
   );
   assert.ok(result.counts.under18 >= 1);
 

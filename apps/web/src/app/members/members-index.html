@@ -1,12 +1,12 @@
 <div class="member-page">
   <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <h1 tabindex="-1" data-page-heading class="member-heading text-page-title font-semibold">
-      Members
+      Deportistas
     </h1>
-    <a class="member-button member-primary" routerLink="/members/new">Register athlete</a>
+    <a class="member-button member-primary" routerLink="/members/new">Registrar deportista</a>
   </header>
   @if (counts().length) {
-    <dl class="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <dl class="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-5">
       @for (count of counts(); track count.label) {
         <div class="member-panel min-w-0 p-4">
           <dt class="text-muted">{{ count.label }}</dt>
@@ -17,11 +17,11 @@
   }
   <section class="member-panel member-panel-padding mb-4" aria-labelledby="directory-filters">
     <h2 id="directory-filters" class="mb-4 text-xl font-semibold tracking-tight">
-      Search and filters
+      Búsqueda y filtros
     </h2>
     <form #filters class="grid gap-4" (submit)="search($event, filters)">
       <label class="member-field" for="directory-search">
-        Search members
+        Buscar deportistas
         <input
           id="directory-search"
           name="q"
@@ -31,73 +31,74 @@
         />
       </label>
       <p id="directory-search-hint" class="-mt-2 text-muted">
-        Search by athlete name, document, email, phone, or guardian name.
+        Busca por nombre, documento, correo, teléfono o nombre del acudiente.
       </p>
       <div class="member-fields">
         <label class="member-field" for="directory-status">
-          Status
+          Estado
           <select id="directory-status" name="status">
-            <option value="">All statuses</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
+            <option value="">Todos los estados</option>
+            <option value="active">Activo</option>
+            <option value="inactive">Inactivo</option>
+            <option value="suspended">Suspendido</option>
           </select>
         </label>
         <label class="member-field" for="directory-age">
-          Age
+          Edad
           <select id="directory-age" name="age">
-            <option value="">All ages</option>
-            <option value="minor">Under 18</option>
-            <option value="adult">Adults</option>
+            <option value="">Todas las edades</option>
+            <option value="minor">Menores de 18</option>
+            <option value="adult">Mayores de edad</option>
           </select>
         </label>
         <label class="member-field" for="directory-document">
-          Document type
+          Tipo de documento
           <select id="directory-document" name="documentType">
-            <option value="">All document types</option>
+            <option value="">Todos los documentos</option>
             @for (type of documentTypes; track type.code) {
               <option [value]="type.code">{{ type.code }} — {{ type.label }}</option>
             }
           </select>
         </label>
         <label class="member-field" for="directory-sort">
-          Sort by
+          Ordenar por
           <select id="directory-sort" name="sort">
-            <option value="name">Name (A–Z)</option>
-            <option value="name-desc">Name (Z–A)</option>
-            <option value="enrollment-desc">Newest enrollment</option>
-            <option value="enrollment">Oldest enrollment</option>
-            <option value="age">Youngest first</option>
-            <option value="age-desc">Oldest first</option>
+            <option value="name">Nombre (A–Z)</option>
+            <option value="name-desc">Nombre (Z–A)</option>
+            <option value="enrollment-desc">Ingreso más reciente</option>
+            <option value="enrollment">Ingreso más antiguo</option>
+            <option value="age">Menor edad primero</option>
+            <option value="age-desc">Mayor edad primero</option>
           </select>
         </label>
         <label class="member-field" for="enrolled-from"
-          >Enrolled from <input id="enrolled-from" name="enrolledFrom" type="date"
+          >Ingreso desde <input id="enrolled-from" name="enrolledFrom" type="date"
         /></label>
         <label class="member-field" for="enrolled-to"
-          >Enrolled through <input id="enrolled-to" name="enrolledTo" type="date"
+          >Ingreso hasta <input id="enrolled-to" name="enrolledTo" type="date"
         /></label>
       </div>
       <details class="member-inset rounded-control border border-(--app-edge) px-4">
         <summary class="min-h-(--app-touch-target) cursor-pointer py-3 font-semibold">
-          Training filters
+          Filtros de entrenamiento
         </summary>
         <div class="grid gap-4 pb-4">
           <label class="member-field" for="directory-schedule">
-            Schedule
+            Horario
             <select
               #classification
               id="directory-schedule"
               name="schedule"
               (change)="noSchedule.set(classification.value === 'none')"
             >
-              <option value="">All schedules</option>
+              <option value="">Todos los horarios</option>
               @for (option of scheduleOptions; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
               }
             </select>
           </label>
           <fieldset [disabled]="noSchedule()">
-            <legend class="font-medium">Training days</legend>
+            <legend class="font-medium">Días de entrenamiento</legend>
             <div class="flex flex-wrap gap-x-4">
               @for (day of trainingDays; track day.value) {
                 <label class="inline-flex min-h-(--app-touch-target) items-center gap-2">
@@ -107,10 +108,10 @@
             </div>
             <div class="member-fields">
               <label class="member-field" for="training-from"
-                >Training from <input id="training-from" name="trainingFrom" type="time"
+                >Desde la hora <input id="training-from" name="trainingFrom" type="time"
               /></label>
               <label class="member-field" for="training-to"
-                >Training until <input id="training-to" name="trainingTo" type="time"
+                >Hasta la hora <input id="training-to" name="trainingTo" type="time"
               /></label>
             </div>
           </fieldset>
@@ -120,17 +121,19 @@
         <p role="alert" class="text-(--app-error)">{{ filterError() }}</p>
       }
       <div class="flex flex-wrap gap-3">
-        <button class="member-button member-primary" type="submit">Apply filters</button>
-        <button class="member-button" type="button" (click)="reset(filters)">Clear filters</button>
+        <button class="member-button member-primary" type="submit">Aplicar filtros</button>
+        <button class="member-button" type="button" (click)="reset(filters)">
+          Limpiar filtros
+        </button>
       </div>
     </form>
   </section>
   <section class="member-panel member-panel-padding" aria-labelledby="athletes-heading">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 id="athletes-heading" class="text-xl font-semibold tracking-tight">Athletes</h2>
+      <h2 id="athletes-heading" class="text-xl font-semibold tracking-tight">Deportistas</h2>
       @if (directory.hasValue()) {
         <p role="status" class="text-muted">
-          {{ directory.value().totalMatches | number }} matches
+          {{ directory.value().totalMatches | number }} resultados
         </p>
       }
     </div>
@@ -142,32 +145,32 @@
     }
     @if (directory.error()) {
       <p role="alert" class="mt-3 text-(--app-error)">
-        Athletes could not be loaded. Check the filters and try again.
+        No se pudieron cargar los deportistas. Revisa los filtros e inténtalo de nuevo.
       </p>
       <button class="member-button mt-3" type="button" (click)="directory.reload()">
-        Try again
+        Reintentar
       </button>
     } @else if (directory.isLoading()) {
-      <p class="mt-3 text-muted" role="status">Loading athletes…</p>
+      <p class="mt-3 text-muted" role="status">Cargando deportistas…</p>
     } @else if (directory.hasValue()) {
       @let page = directory.value();
       @if (page.items.length) {
         <div
           class="member-table-wrap mt-3"
           role="region"
-          aria-label="Athlete results; scroll horizontally on narrow screens"
+          aria-label="Resultados de deportistas; desliza horizontalmente en pantallas angostas"
           tabindex="0"
         >
           <table class="member-table">
             <thead>
               <tr>
-                <th scope="col">Athlete</th>
-                <th scope="col">Document</th>
-                <th scope="col">Age</th>
-                <th scope="col">Enrolled</th>
-                <th scope="col">Training</th>
-                <th scope="col">Status</th>
-                <th scope="col">Actions</th>
+                <th scope="col">Deportista</th>
+                <th scope="col">Documento</th>
+                <th scope="col">Edad</th>
+                <th scope="col">Ingreso</th>
+                <th scope="col">Entrenamiento</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -185,8 +188,8 @@
                     {{ labelForSchedule(athlete.classification) }}
                     @if (athlete.frequency) {
                       <span class="block text-muted"
-                        >{{ athlete.frequency }} slots · {{ duration(athlete.totalMinutes) }} /
-                        week</span
+                        >{{ athlete.frequency }} franjas · {{ duration(athlete.totalMinutes) }} /
+                        semana</span
                       >
                     }
                   </td>
@@ -194,7 +197,7 @@
                     <span
                       class="member-status"
                       [class.member-status-active]="athlete.status === 'active'"
-                      >{{ athlete.status }}</span
+                      >{{ statusLabel(athlete.status) }}</span
                     >
                   </td>
                   <td>
@@ -204,13 +207,13 @@
                       [disabled]="pending() !== null"
                       (click)="toggleStatus(athlete)"
                       [attr.aria-label]="
-                        (athlete.status === 'active' ? 'Deactivate ' : 'Reactivate ') +
+                        (athlete.status === 'active' ? 'Desactivar ' : 'Reactivar ') +
                         athlete.firstNames +
                         ' ' +
                         athlete.lastNames
                       "
                     >
-                      {{ athlete.status === 'active' ? 'Deactivate' : 'Reactivate' }}
+                      {{ athlete.status === 'active' ? 'Desactivar' : 'Reactivar' }}
                     </button>
                   </td>
                 </tr>
@@ -219,14 +222,14 @@
           </table>
         </div>
       } @else {
-        <p class="mt-3 text-muted">No athletes match these filters.</p>
+        <p class="mt-3 text-muted">No se encontraron deportistas con estos filtros.</p>
       }
       @if (totalPages() > 1 || page.page > 1) {
         <nav
           class="mt-4 flex flex-wrap items-center justify-between gap-3"
-          aria-label="Members pagination"
+          aria-label="Paginación de deportistas"
         >
-          <p class="text-muted">Page {{ page.page }} of {{ totalPages() }}</p>
+          <p class="text-muted">Página {{ page.page }} de {{ totalPages() }}</p>
           <div class="flex flex-wrap gap-2">
             <button
               class="member-button"
@@ -234,7 +237,7 @@
               [disabled]="page.page <= 1"
               (click)="setPage(page.page - 1)"
             >
-              Previous
+              Anterior
             </button>
             <button
               class="member-button"
@@ -242,7 +245,7 @@
               [disabled]="page.page >= totalPages()"
               (click)="setPage(page.page + 1)"
             >
-              Next
+              Siguiente
             </button>
           </div>
         </nav>

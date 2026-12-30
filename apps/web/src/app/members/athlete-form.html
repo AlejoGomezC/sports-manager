@@ -3,18 +3,18 @@
     <a
       class="member-text-button justify-self-start text-muted"
       [routerLink]="id() ? ['/members', id()] : ['/members']"
-      >{{ id() ? 'Back to profile' : 'Back to members' }}</a
+      >{{ id() ? 'Volver al perfil' : 'Volver a deportistas' }}</a
     >
     <h1 tabindex="-1" data-page-heading class="member-heading text-page-title font-semibold">
-      {{ id() ? 'Edit athlete' : 'Register athlete' }}
+      {{ id() ? 'Editar deportista' : 'Registrar deportista' }}
     </h1>
-    <p class="text-muted">Fields marked optional can be left blank.</p>
+    <p class="text-muted">Puedes dejar en blanco los campos opcionales.</p>
   </header>
   @if (profile.error()) {
-    <p role="alert" class="text-(--app-error)">This athlete could not be loaded.</p>
-    <button type="button" class="member-button mt-3" (click)="profile.reload()">Try again</button>
+    <p role="alert" class="text-(--app-error)">No se pudo cargar el perfil.</p>
+    <button type="button" class="member-button mt-3" (click)="profile.reload()">Reintentar</button>
   } @else if (profile.isLoading()) {
-    <p role="status" class="text-muted">Loading athlete…</p>
+    <p role="status" class="text-muted">Cargando perfil…</p>
   } @else {
     @let athlete = profile.hasValue() ? profile.value() : undefined;
     <div
@@ -34,10 +34,12 @@
         (submit)="submit($event, form, summary)"
       >
         <section class="member-panel member-panel-padding" aria-labelledby="identity-title">
-          <h2 id="identity-title" class="mb-4 text-xl font-semibold tracking-tight">Identity</h2>
+          <h2 id="identity-title" class="mb-4 text-xl font-semibold tracking-tight">
+            Identificación
+          </h2>
           <div class="member-fields">
             <label class="member-field" for="first-names"
-              >First names
+              >Nombres
               <input
                 id="first-names"
                 name="firstNames"
@@ -47,7 +49,7 @@
               />
             </label>
             <label class="member-field" for="last-names"
-              >Last names
+              >Apellidos
               <input
                 id="last-names"
                 name="lastNames"
@@ -57,7 +59,7 @@
               />
             </label>
             <label class="member-field" for="document-type">
-              Document type
+              Tipo de documento
               <select
                 id="document-type"
                 name="documentType"
@@ -66,7 +68,7 @@
                   athlete?.legacyDocumentType ? 'athlete-legacy-document' : null
                 "
               >
-                <option value="">Choose a type</option>
+                <option value="">Selecciona un tipo</option>
                 @for (type of documentTypes; track type.code) {
                   <option [value]="type.code" [selected]="athlete?.documentType === type.code">
                     {{ type.code }} — {{ type.label }}
@@ -75,7 +77,7 @@
               </select>
             </label>
             <label class="member-field" for="document-number"
-              >Document number
+              >Número de documento
               <input
                 id="document-number"
                 name="documentNumber"
@@ -86,11 +88,11 @@
             </label>
             @if (athlete?.legacyDocumentType; as legacy) {
               <p id="athlete-legacy-document" class="col-span-full text-muted">
-                Previous document type: {{ legacy }}. Choose a current type.
+                Tipo de documento anterior: {{ legacy }}. Selecciona un tipo vigente.
               </p>
             }
             <label class="member-field" for="birth-date"
-              >Date of birth
+              >Fecha de nacimiento
               <input
                 #birth
                 id="birth-date"
@@ -102,21 +104,21 @@
                 (input)="birthday.set(birth.value)"
                 aria-describedby="age-hint"
               />
-              <span id="age-hint" class="font-normal text-muted">Age: {{ age() ?? '—' }}</span>
+              <span id="age-hint" class="font-normal text-muted">Edad: {{ age() ?? '—' }}</span>
             </label>
             <label class="member-field" for="sex"
-              ><span>Sex <span class="member-optional">(optional)</span></span>
+              ><span>Sexo <span class="member-optional">(opcional)</span></span>
               <input id="sex" name="sex" maxlength="30" [value]="athlete?.sex ?? ''" />
             </label>
           </div>
         </section>
         <section class="member-panel member-panel-padding" aria-labelledby="enrollment-title">
           <h2 id="enrollment-title" class="mb-4 text-xl font-semibold tracking-tight">
-            Club enrollment
+            Ingreso al club
           </h2>
           <div class="member-fields">
             <label class="member-field" for="enrollment-date"
-              >Enrollment date
+              >Fecha de ingreso
               <input
                 id="enrollment-date"
                 name="enrollmentDate"
@@ -127,17 +129,17 @@
                 [value]="athlete?.enrollmentDate ?? ''"
               />
             </label>
-            <label class="member-field" for="status"
-              >Status
-              <select id="status" name="status" required>
-                <option value="active" [selected]="athlete?.status !== 'inactive'">Active</option>
-                <option value="inactive" [selected]="athlete?.status === 'inactive'">
-                  Inactive
-                </option>
-              </select>
-            </label>
+            @if (!id()) {
+              <label class="member-field" for="status"
+                >Estado
+                <select id="status" name="status" required>
+                  <option value="active">Activo</option>
+                  <option value="inactive">Inactivo</option>
+                </select>
+              </label>
+            }
             <label class="member-field" for="dominant-hand"
-              ><span>Dominant hand <span class="member-optional">(optional)</span></span>
+              ><span>Mano dominante <span class="member-optional">(opcional)</span></span>
               <input
                 id="dominant-hand"
                 name="dominantHand"
@@ -149,11 +151,11 @@
         </section>
         <section class="member-panel member-panel-padding" aria-labelledby="contact-title">
           <h2 id="contact-title" class="mb-4 text-xl font-semibold tracking-tight">
-            Contact details
+            Datos de contacto
           </h2>
           <div class="member-fields">
             <label class="member-field" for="email"
-              ><span>Email <span class="member-optional">(optional)</span></span>
+              ><span>Correo electrónico <span class="member-optional">(opcional)</span></span>
               <input
                 id="email"
                 name="email"
@@ -163,7 +165,7 @@
               />
             </label>
             <label class="member-field" for="phone"
-              ><span>Phone <span class="member-optional">(optional)</span></span>
+              ><span>Teléfono <span class="member-optional">(opcional)</span></span>
               <input
                 id="phone"
                 name="phone"
@@ -173,15 +175,15 @@
               />
             </label>
             <label class="member-field col-span-full" for="address"
-              ><span>Address <span class="member-optional">(optional)</span></span>
+              ><span>Dirección <span class="member-optional">(opcional)</span></span>
               <input id="address" name="address" maxlength="250" [value]="athlete?.address ?? ''" />
             </label>
           </div>
         </section>
         <section class="member-panel member-panel-padding" aria-labelledby="notes-title">
-          <h2 id="notes-title" class="mb-4 text-xl font-semibold tracking-tight">Notes</h2>
+          <h2 id="notes-title" class="mb-4 text-xl font-semibold tracking-tight">Notas</h2>
           <label class="member-field" for="notes"
-            ><span>Administrative notes <span class="member-optional">(optional)</span></span>
+            ><span>Notas administrativas <span class="member-optional">(opcional)</span></span>
             <textarea
               id="notes"
               name="notes"
@@ -195,9 +197,11 @@
       <div class="grid min-w-0 content-start gap-4">
         @if (choices.error()) {
           <div class="member-panel member-panel-padding">
-            <p role="alert" class="text-(--app-error)">Existing contacts could not be loaded.</p>
+            <p role="alert" class="text-(--app-error)">
+              No se pudieron cargar los contactos existentes.
+            </p>
             <button type="button" class="member-button mt-3" (click)="choices.reload()">
-              Try again
+              Reintentar
             </button>
           </div>
         }
@@ -210,14 +214,14 @@
       </div>
     </div>
     <div class="mt-5 flex flex-wrap justify-end gap-3">
-      <a class="member-button" [routerLink]="id() ? ['/members', id()] : ['/members']">Cancel</a>
+      <a class="member-button" [routerLink]="id() ? ['/members', id()] : ['/members']">Cancelar</a>
       <button
         type="submit"
         form="athlete-form"
         class="member-button member-primary"
         [disabled]="busy()"
       >
-        {{ busy() ? 'Saving…' : id() ? 'Save changes' : 'Register athlete' }}
+        {{ busy() ? 'Guardando…' : id() ? 'Guardar cambios' : 'Registrar deportista' }}
       </button>
     </div>
   }

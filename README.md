@@ -97,9 +97,9 @@ node --test apps/api/tests/authentication.test.mjs
 ```
 
 In a browser, open the Angular URL while signed out. Verify redirection to Sign
-in, a generic error for incorrect credentials, arrival at Overview after valid
+in, a generic error for incorrect credentials, arrival at **Resumen** after valid
 sign-in, persistence on refresh, and return to Sign in on logout. Try a direct
-navigation to Overview after logout and repeat the form checks on a narrow
+navigation to **Resumen** after logout and repeat the form checks on a narrow
 viewport and with the persisted dark theme.
 
 ### Member Management acceptance checks
@@ -112,13 +112,13 @@ cannot be reversed losslessly into the old schema; restore the backup if you
 need to roll back. Review legacy document types that could not be mapped to a
 unique allowed code before editing those records.
 
-Sign in and open **Members** to search and filter the roster, manage active
+Sign in and open **Deportistas** to search and filter the roster, manage active
 status, and open profiles. Contact details are shared across linked athletes;
 kinship and guardian, primary, payment, and emergency responsibilities are
 specific to each link. Payment contact does not create an obligation. A
 profile photo is optional (JPEG or PNG, up to 2 MiB).
 
-Use **Training schedule** in a profile to manage recurring slots. Times are
+Use **Horario semanal de entrenamiento** in a profile to manage recurring slots. Times are
 local to the club. Frequency counts slots, and weekly duration sums their
 length. Directory indicators describe the entire roster; the result count
 reflects the current filters. When days and times are both selected, at least
@@ -145,17 +145,17 @@ node --test apps/api/tests/finances.test.mjs
 Back up an existing database before upgrading. The financial migration has
 no destructive downgrade; restore the pre-upgrade backup if rollback is needed.
 
-In the browser, sign in and open **Finances → Plans**. Create a weekend plan
+In the browser, sign in and open **Finanzas → Planes**. Create a weekend plan
 with an initial COP 190,000 rate, edit its suggested schedule, and assign it
-to two fictional athletes via **Members → athlete profile**. Give a third
+to two fictional athletes through their **Deportistas** profiles. Give a third
 athlete a COP 285,000 custom rate and leave another unconfigured. Schedule a
 COP 240,000 plan rate for tomorrow; verify the impact count before saving,
 both rate records afterward, and the current rate still shown in each
 assigned profile. Edit an athlete's actual training schedule independently.
 Archive the plan and confirm that existing assignments remain readable and
 new assignments cannot select it. Check the pages in light and dark modes,
-at a narrow viewport and with keyboard navigation. Verify that Overview,
-Collections and Transactions show no financial totals yet.
+at a narrow viewport and with keyboard navigation. The financial **Resumen**
+and **Movimientos** destinations are still planned.
 
 #### Financial domain boundaries
 
@@ -205,3 +205,64 @@ financial data from current membership or status:
 These later records are design boundaries, not tables or workflows in this
 milestone. The [Sprint 03 roadmap](PRODUCT_ROADMAP.md#sprint-03--finances)
 tracks open decisions and the gate for starting billing.
+
+### Billing & Collections
+
+Use **Finanzas → Recaudos** to select a billing month, review collection
+progress and search for an athlete by name or document. **Registrar pago**
+opens the same workflow as the entry point in an athlete profile. Select an
+athlete and the periods, enter or reuse the exact total, select the receipt
+date and method, then review before confirming. **Ver mensualidades** opens
+a modal detail view without discarding the directory context; manual bulk
+generation is under **Más acciones**.
+The collection totals follow the selected billing period, not the receipt
+date. A transaction covering three months is one receipt with three allocations.
+
+- The API runs billing at startup and every 15 minutes in the background.
+  It uses the America/Bogota date and processes uncompleted months in order.
+  Each month and its checkpoint are committed together. A restart resumes
+  from the checkpoint; concurrent jobs cannot duplicate athlete/month charges.
+  Manual generation can revisit a past period. The global setting
+  `Billing__DueDay` defaults to 15; in shorter months it is capped at month end.
+- Regular billing checks status and the effective rate on the first of the
+  month. Enrollment-month billing uses enrollment as the reference date.
+  If the athlete has no rate then, their first configured rate within that
+  enrollment month can be used without backdating the membership.
+  Mid-month enrollments require individual confirmation: count all recurring
+  slots in the month and all slots on or after the enrollment date, multiply
+  the monthly rate by that ratio, and round once to COP cents, midpoint away
+  from zero. Missing schedules and zero remaining slots require an explicit
+  amount and reason or no charge. Late enrollment gives seven calendar days
+  from enrollment. History before the migration's lifecycle baseline is not
+  inferred; the baseline uses the current club month and preserves existing
+  active/inactive states. A not-yet-issued historical proration uses the
+  current recurring schedule; review the suggested amount before confirming.
+- A suspension ends on its recorded return date, without a job rewriting
+  the historical status. Athlete suspension or deactivation never changes
+  existing charges. An individual unpaid obligation can be suspended with a
+  reason; paid charges cannot be suspended. Treatment of already-paid future
+  months, historical imports, and transaction categories remain PO decisions.
+- Future charges and an as-yet unissued current charge can be created
+  during payment from confirmed previews. They keep their agreed amount and due
+  date. The payment and every allocation are written atomically. Retry with
+  the same payment identifier to avoid issuing a duplicate receipt. Reversal
+  workflows are not available in this milestone. The UI confirmation sends
+  the previewed terms for each period; if they have changed, refresh the
+  preview before confirming again.
+
+Apply migrations explicitly before starting the updated API. Back up existing
+data before the upgrade; restore the pre-upgrade backup if a rollback is needed.
+Run the deterministic checks and isolated PostgreSQL API checks from the root:
+
+```sh
+dotnet run --file apps/api/tests/BillingRulesChecks.cs
+node --test apps/api/tests/billing.test.mjs
+```
+
+To check the workflow in the browser, start directly from **Registrar pago**
+for a configured athlete. Select this month and next month in one payment. Verify
+the amounts and method before saving, a single receipt in the athlete profile,
+and paid obligations in both monthly views. Schedule a higher plan rate for
+that future month and check that the prepaid charge is unchanged. For a
+mid-month entrant, assign a recurring schedule and confirm the calculated
+proration, then try an adjustment with and without a justification.

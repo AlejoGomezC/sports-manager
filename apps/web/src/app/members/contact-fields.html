@@ -1,6 +1,6 @@
 <div class="member-fields">
   <label class="member-field" for="contact-first-names">
-    First names
+    Nombres
     <input
       id="contact-first-names"
       name="firstNames"
@@ -11,9 +11,9 @@
   </label>
   <label class="member-field" for="contact-last-names">
     <span
-      >Last names
+      >Apellidos
       @if (!guardianRequired()) {
-        <span class="member-optional">(optional)</span>
+        <span class="member-optional">(opcional)</span>
       }
     </span>
     <input
@@ -26,9 +26,9 @@
   </label>
   <label class="member-field" for="contact-document-type">
     <span
-      >Document type
+      >Tipo de documento
       @if (!guardianRequired()) {
-        <span class="member-optional">(optional)</span>
+        <span class="member-optional">(opcional)</span>
       }
     </span>
     <select
@@ -37,7 +37,7 @@
       [required]="guardianRequired()"
       [attr.aria-describedby]="legacyDocumentType() ? 'contact-legacy-document' : null"
     >
-      <option value="">Choose a type</option>
+      <option value="">Selecciona un tipo</option>
       @for (type of documentTypes; track type.code) {
         <option [value]="type.code" [selected]="contact()?.documentType === type.code">
           {{ type.code }} — {{ type.label }}
@@ -47,9 +47,9 @@
   </label>
   <label class="member-field" for="contact-document-number">
     <span
-      >Document number
+      >Número de documento
       @if (!guardianRequired()) {
-        <span class="member-optional">(optional)</span>
+        <span class="member-optional">(opcional)</span>
       }
     </span>
     <input
@@ -62,11 +62,11 @@
   </label>
   @if (legacyDocumentType(); as legacy) {
     <p class="col-span-full text-muted" id="contact-legacy-document">
-      Previous document type: {{ legacy }}. Choose a current type to retain this document.
+      Tipo de documento anterior: {{ legacy }}. Selecciona un tipo vigente para conservar el número.
     </p>
   }
   <label class="member-field" for="contact-phone">
-    Phone
+    Teléfono
     <input
       id="contact-phone"
       name="phone"
@@ -77,7 +77,7 @@
     />
   </label>
   <label class="member-field" for="contact-email">
-    <span>Email <span class="member-optional">(optional)</span></span>
+    <span>Correo electrónico <span class="member-optional">(opcional)</span></span>
     <input
       id="contact-email"
       name="email"

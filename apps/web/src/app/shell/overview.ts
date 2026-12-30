@@ -7,11 +7,11 @@
 })
 export class Overview {
   protected readonly collections = [
-    { month: 'Jan', amount: '$12.4k', height: 69 },
-    { month: 'Feb', amount: '$13.1k', height: 73 },
-    { month: 'Mar', amount: '$14.6k', height: 81 },
-    { month: 'Apr', amount: '$13.8k', height: 77 },
-    { month: 'May', amount: '$16.8k', height: 93 },
-    { month: 'Jun', amount: '$18.4k', height: 100 },
+    { month: 'Ene', amount: '$12.400', height: 69 },
+    { month: 'Feb', amount: '$13.100', height: 73 },
+    { month: 'Mar', amount: '$14.600', height: 81 },
+    { month: 'Abr', amount: '$13.800', height: 77 },
+    { month: 'May', amount: '$16.800', height: 93 },
+    { month: 'Jun', amount: '$18.400', height: 100 },
   ];
 }

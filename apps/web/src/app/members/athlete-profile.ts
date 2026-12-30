@@ -4,18 +4,32 @@ import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
 import { AthleteMembership } from '../finances/athlete-membership';
+import { AthleteBilling } from '../finances/athlete-billing';
+import { AthleteLifecycle } from './athlete-lifecycle';
 import { AthleteSchedule } from './athlete-schedule';
-import { MembersApi, memberError } from './members-api';
+import { MemberStatus, MembersApi, memberError } from './members-api';
 
 @Component({
   selector: 'app-athlete-profile',
-  imports: [DatePipe, RouterLink, AthleteSchedule, AthleteMembership],
+  imports: [
+    DatePipe,
+    RouterLink,
+    AthleteSchedule,
+    AthleteMembership,
+    AthleteBilling,
+    AthleteLifecycle,
+  ],
   templateUrl: './athlete-profile.html',
   styleUrl: './members.css',
 })
 export class AthleteProfilePage {
   private readonly api = inject(MembersApi);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly statuses: Readonly<Record<MemberStatus, string>> = {
+    active: 'Activo',
+    inactive: 'Inactivo',
+    suspended: 'Suspendido',
+  };
 
   readonly id = input.required<string>();
   protected readonly profile = rxResource({
@@ -37,7 +51,7 @@ export class AthleteProfilePage {
   protected readonly busy = signal(false);
   protected readonly photoError = signal('');
   protected readonly loadError = computed(() =>
-    memberError(this.profile.error(), 'The athlete profile could not be loaded.'),
+    memberError(this.profile.error(), 'No se pudo cargar el perfil del deportista.'),
   );
 
   protected choosePhoto(input: HTMLInputElement): void {
@@ -45,7 +59,7 @@ export class AthleteProfilePage {
     input.value = '';
     if (!photo || this.busy()) return;
     if (!['image/jpeg', 'image/png'].includes(photo.type) || photo.size > 2 * 1024 * 1024) {
-      this.photoError.set('Choose a JPEG or PNG no larger than 2 MB.');
+      this.photoError.set('Selecciona una imagen JPEG o PNG de hasta 2 MB.');
       return;
     }
 
@@ -70,7 +84,7 @@ export class AthleteProfilePage {
       .subscribe({
         next: () => this.photoOverride.set({ id, exists, revision: Date.now() }),
         error: (error: unknown) =>
-          this.photoError.set(memberError(error, 'The photograph could not be updated.')),
+          this.photoError.set(memberError(error, 'No se pudo actualizar la foto.')),
       });
   }
 }

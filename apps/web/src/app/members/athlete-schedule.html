@@ -1,32 +1,32 @@
 <section class="member-panel member-panel-padding" aria-labelledby="profile-schedule">
   <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
     <h2 id="profile-schedule" class="text-xl font-semibold tracking-tight">
-      Weekly training schedule
+      Horario semanal de entrenamiento
     </h2>
     @if (schedule.hasValue() && drafts() === null) {
       <button type="button" class="member-text-button" data-edit-schedule (click)="edit()">
-        Edit schedule
+        Editar horario
       </button>
     }
   </div>
   @if (saved()) {
-    <p role="status" class="mb-3 text-(--app-success)">Training schedule saved.</p>
+    <p role="status" class="mb-3 text-(--app-success)">Horario guardado.</p>
   }
   @if (schedule.error()) {
-    <p role="alert" class="mb-3 text-(--app-error)">The schedule could not be loaded.</p>
-    <button type="button" class="member-button" (click)="schedule.reload()">Try again</button>
+    <p role="alert" class="mb-3 text-(--app-error)">No se pudo cargar el horario.</p>
+    <button type="button" class="member-button" (click)="schedule.reload()">Reintentar</button>
   } @else if (schedule.isLoading()) {
-    <p role="status" class="text-muted">Loading schedule…</p>
+    <p role="status" class="text-muted">Cargando horario…</p>
   } @else if (drafts(); as slots) {
     <form #scheduleForm class="grid gap-3" (submit)="save($event, scheduleForm)">
       <p class="text-muted">
-        Times are local to the club. Each slot starts and ends on the same day.
+        Las horas corresponden a Colombia. Cada franja empieza y termina el mismo día.
       </p>
       @for (slot of slots; track slot.key; let index = $index) {
         <fieldset class="member-inset grid gap-3 rounded-control border border-(--app-edge) p-3">
-          <legend class="px-1 font-medium">Slot {{ index + 1 }}</legend>
+          <legend class="px-1 font-medium">Franja {{ index + 1 }}</legend>
           <label class="member-field" [for]="'slot-day-' + slot.key">
-            Day
+            Día
             <select
               data-schedule-day
               [id]="'slot-day-' + slot.key"
@@ -42,7 +42,7 @@
           </label>
           <div class="member-fields">
             <label class="member-field" [for]="'slot-start-' + slot.key">
-              Start time
+              Hora de inicio
               <input
                 type="time"
                 [id]="'slot-start-' + slot.key"
@@ -53,7 +53,7 @@
             </label>
             @if (slot.end !== '24:00') {
               <label class="member-field" [for]="'slot-end-' + slot.key">
-                End time
+                Hora de fin
                 <input
                   type="time"
                   [id]="'slot-end-' + slot.key"
@@ -72,32 +72,32 @@
               [checked]="slot.end === '24:00'"
               (change)="setEnd(slot.key, midnight.checked)"
             />
-            Ends at midnight
+            Termina a medianoche
           </label>
           <button
             type="button"
             class="member-text-button justify-self-start"
-            [attr.aria-label]="'Remove slot ' + (index + 1)"
+            [attr.aria-label]="'Quitar franja ' + (index + 1)"
             (click)="remove(slot.key)"
           >
-            Remove slot
+            Quitar franja
           </button>
         </fieldset>
       } @empty {
-        <p class="text-muted">No slots assigned.</p>
+        <p class="text-muted">No hay franjas asignadas.</p>
       }
       <button type="button" class="member-button justify-self-start" data-add-slot (click)="add()">
-        Add slot
+        Agregar franja
       </button>
       @if (error()) {
         <p role="alert" class="text-(--app-error)">{{ error() }}</p>
       }
       <div class="flex flex-wrap gap-3">
         <button type="submit" class="member-button member-primary" [disabled]="pending()">
-          {{ pending() ? 'Saving…' : 'Save schedule' }}
+          {{ pending() ? 'Guardando…' : 'Guardar horario' }}
         </button>
         <button type="button" class="member-button" [disabled]="pending()" (click)="cancel()">
-          Cancel
+          Cancelar
         </button>
       </div>
     </form>
@@ -105,8 +105,8 @@
     @let week = schedule.value();
     @if (week.frequency) {
       <p class="mb-3 text-muted">
-        {{ classificationLabel(week.classification) }} · {{ week.frequency }} slots ·
-        {{ duration(week.totalMinutes) }} / week
+        {{ classificationLabel(week.classification) }} · {{ week.frequency }} franjas ·
+        {{ duration(week.totalMinutes) }} / semana
       </p>
       <ul class="divide-y divide-(--app-edge)">
         @for (slot of week.slots; track slot.day + '-' + slot.start) {
@@ -118,7 +118,7 @@
         }
       </ul>
     } @else {
-      <p class="text-muted">No schedule assigned.</p>
+      <p class="text-muted">Sin horario asignado.</p>
     }
   }
 </section>

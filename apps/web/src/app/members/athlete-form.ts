@@ -83,9 +83,12 @@ export class AthleteForm {
 
     const values = new FormData(form);
     const status = field(values, 'status');
-    const input = this.buildInput(values, status === 'inactive' ? 'inactive' : 'active');
+    const input = this.buildInput(
+      values,
+      this.loadedProfile()?.status ?? (status === 'inactive' ? 'inactive' : 'active'),
+    );
     if (this.isMinor() && !input.contacts.some((link) => link.isGuardian)) {
-      this.showError('Add at least one guardian for an athlete under 18.', summary);
+      this.showError('Agrega al menos un acudiente para el menor de edad.', summary);
       return;
     }
 
@@ -99,7 +102,10 @@ export class AthleteForm {
       .subscribe({
         next: (athlete) => void this.router.navigate(['/members', athlete.id]),
         error: (error: unknown) =>
-          this.showError(memberError(error, 'The athlete could not be saved. Try again.'), summary),
+          this.showError(
+            memberError(error, 'No se pudo guardar el deportista. Inténtalo de nuevo.'),
+            summary,
+          ),
       });
   }
 

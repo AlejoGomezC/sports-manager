@@ -1,0 +1,328 @@
+﻿<div class="collections mx-auto max-w-6xl space-y-4">
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <h1 data-page-heading tabindex="-1" class="text-page-title font-semibold tracking-tight">
+      Recaudos
+    </h1>
+    <button
+      #paymentButton
+      type="button"
+      class="finance-action finance-primary gap-2"
+      (click)="openPayment(paymentButton)"
+    >
+      <span aria-hidden="true" class="text-lg leading-none">+</span>
+      Registrar pago
+    </button>
+  </header>
+
+  <nav class="collections-navigation" aria-label="Finanzas">
+    <span aria-current="page" class="rounded-control bg-nav-selected px-2 py-1 font-semibold">
+      Recaudos
+    </span>
+    <a
+      routerLink="/finances/plans"
+      class="rounded-control px-2 py-1 underline-offset-4 hover:underline"
+    >
+      Planes
+    </a>
+    <span class="px-2 py-1 text-muted">Resumen <span class="text-meta">· Próximamente</span></span>
+    <span class="px-2 py-1 text-muted"
+      >Movimientos <span class="text-meta">· Próximamente</span></span
+    >
+  </nav>
+
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <label class="finance-field collections-month" for="collections-period">
+      Período de recaudo
+      <input
+        id="collections-period"
+        #monthInput
+        type="month"
+        [value]="month()"
+        [disabled]="busy()"
+        (change)="changeMonth(monthInput.value)"
+        required
+      />
+    </label>
+    <details #actions class="collections-actions">
+      <summary>Más acciones</summary>
+      <div class="finance-panel collections-actions-menu">
+        <button
+          type="button"
+          class="finance-action"
+          (click)="generate(actions)"
+          [disabled]="busy() || !collection.hasValue() || period() > collection.value().today"
+        >
+          Generar mensualidades pendientes
+        </button>
+        <p class="mt-2 text-muted">
+          Las primeras mensualidades proporcionales requieren revisión individual.
+        </p>
+      </div>
+    </details>
+  </div>
+
+  @if (busy()) {
+    <p role="status" class="text-muted">Generando mensualidades…</p>
+  }
+  @if (notice()) {
+    <p role="status" class="text-(--app-success)">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <p role="alert" class="text-(--app-error)">{{ error() }}</p>
+  }
+
+  @if (collection.error()) {
+    <section class="finance-panel">
+      <p role="alert" class="text-(--app-error)">{{ loadError() }}</p>
+      <button type="button" class="finance-action mt-3" (click)="collection.reload()">
+        Volver a intentar
+      </button>
+    </section>
+  } @else if (collection.hasValue()) {
+    @let data = collection.value();
+    <section class="finance-panel collections-summary" aria-labelledby="collections-totals">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="collections-totals" class="text-lg font-semibold">Resumen del período</h2>
+        <p class="text-meta text-muted">Valores en COP</p>
+      </div>
+      <dl class="collections-metrics">
+        <div>
+          <dt>Recaudo esperado</dt>
+          <dd>{{ data.expected | cop }}</dd>
+        </div>
+        <div>
+          <dt>Recaudado</dt>
+          <dd class="text-(--app-success)">{{ data.collected | cop }}</dd>
+        </div>
+        <div>
+          <dt>Pendiente</dt>
+          <dd>{{ data.outstanding | cop }}</dd>
+        </div>
+        <div>
+          <dt>Vencido</dt>
+          <dd class="text-(--app-error)">{{ data.overdue | cop }}</dd>
+        </div>
+      </dl>
+      <div class="collections-progress">
+        @let fraction = progress();
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 id="collections-progress-title" class="font-semibold">Avance del recaudo</h3>
+          @if (fraction !== null) {
+            <span class="font-semibold tabular-nums">{{ fraction | percent: '1.0-1' }}</span>
+          }
+        </div>
+        @if (fraction !== null) {
+          <progress
+            aria-labelledby="collections-progress-title"
+            [value]="fraction"
+            max="1"
+          ></progress>
+        } @else {
+          <p class="text-muted">Sin mensualidades por recaudar.</p>
+        }
+        <p class="text-meta text-muted">
+          Cuenta los pagos aplicados a este período, no el efectivo recibido durante el mes.
+        </p>
+      </div>
+    </section>
+  } @else {
+    <p role="status" class="text-muted">Consultando recaudos…</p>
+  }
+
+  <section class="finance-panel" aria-labelledby="collections-directory">
+    <h2 id="collections-directory" class="text-lg font-semibold">Directorio de deportistas</h2>
+    <div class="collections-filters">
+      <label class="finance-field" for="collection-search">
+        Buscar deportista
+        <input
+          id="collection-search"
+          type="search"
+          #searchInput
+          maxlength="200"
+          placeholder="Nombre o número de documento"
+          [value]="search()"
+          (input)="setFilter('search', searchInput.value)"
+        />
+      </label>
+      <label class="finance-field" for="collection-state">
+        Estado de pago
+        <select
+          id="collection-state"
+          #stateInput
+          [value]="state()"
+          (change)="setFilter('state', stateInput.value)"
+        >
+          <option value="">Todos los estados</option>
+          <option value="paid">{{ statusLabels.paid }}</option>
+          <option value="pending">{{ statusLabels.pending }}</option>
+          <option value="overdue">{{ statusLabels.overdue }}</option>
+          <option value="suspended">{{ statusLabels.suspended }}</option>
+          <option value="missing">{{ statusLabels.missing }}</option>
+        </select>
+      </label>
+      <label class="finance-field" for="collection-membership">
+        Membresía
+        <select
+          id="collection-membership"
+          #membershipInput
+          [value]="membership()"
+          (change)="setFilter('membership', membershipInput.value)"
+        >
+          <option value="">Todas las membresías</option>
+          <option value="plan">{{ membershipLabels.plan }}</option>
+          <option value="custom">{{ membershipLabels.custom }}</option>
+          <option value="unconfigured">{{ membershipLabels.unconfigured }}</option>
+        </select>
+      </label>
+    </div>
+
+    @if (searchFailed()) {
+      <p role="alert" class="mt-3 text-(--app-error)">No pudimos buscar deportistas.</p>
+      <button type="button" class="finance-action mt-2" (click)="retrySearch()">
+        Volver a intentar
+      </button>
+    } @else if (searchPending() || (collection.isLoading() && !collection.hasValue())) {
+      <p role="status" class="mt-3 text-muted">Buscando deportistas…</p>
+    } @else if (collection.hasValue()) {
+      @if (rows().length) {
+        <ul class="collections-directory" aria-label="Mensualidades del período">
+          @for (row of visibleRows(); track row.athlete.athleteId) {
+            <li>
+              <div class="collections-person">
+                <a
+                  class="font-semibold underline-offset-4 hover:underline wrap-anywhere"
+                  [routerLink]="['/members', row.athlete.athleteId]"
+                  >{{ row.athlete.name }}</a
+                >
+                <p class="text-meta text-muted wrap-anywhere">{{ row.membership }}</p>
+              </div>
+              <div class="collections-obligation">
+                <span class="collections-status" [attr.data-status]="row.status">{{
+                  row.label
+                }}</span>
+                @if (row.athlete.charge; as charge) {
+                  <strong class="font-semibold tabular-nums">{{ charge.amount | cop }}</strong>
+                } @else {
+                  <span class="text-muted" [attr.aria-label]="statusLabels.missing">—</span>
+                }
+              </div>
+              <button
+                #detailsButton
+                type="button"
+                class="collections-details"
+                [attr.aria-label]="'Ver mensualidades de ' + row.athlete.name"
+                (click)="openBilling(row.athlete, detailsButton)"
+              >
+                Ver mensualidades
+              </button>
+            </li>
+          }
+        </ul>
+        @if (pageCount() > 1) {
+          <nav class="flex flex-wrap items-center gap-2 pt-3" aria-label="Páginas de deportistas">
+            <button
+              type="button"
+              class="finance-action"
+              (click)="page.set(currentPage() - 1)"
+              [disabled]="currentPage() === 1"
+            >
+              Anterior
+            </button>
+            <span role="status" class="text-muted"
+              >Página {{ currentPage() }} de {{ pageCount() }}</span
+            >
+            <button
+              type="button"
+              class="finance-action"
+              (click)="page.set(currentPage() + 1)"
+              [disabled]="currentPage() === pageCount()"
+            >
+              Siguiente
+            </button>
+          </nav>
+        }
+      } @else {
+        <p class="mt-3 text-muted">No hay deportistas que coincidan con los filtros.</p>
+      }
+    }
+  </section>
+</div>
+
+<dialog
+  #workspace
+  class="collections-dialog"
+  aria-labelledby="collection-workspace-title"
+  (cancel)="requestBillingDismiss($event)"
+>
+  @if (selected(); as athlete) {
+    <header class="collections-dialog-header">
+      <div class="min-w-0">
+        <h2
+          #workspaceTitle
+          id="collection-workspace-title"
+          tabindex="-1"
+          class="text-xl font-semibold"
+        >
+          Mensualidades y pagos
+        </h2>
+        <p class="wrap-anywhere text-muted">{{ athlete.name }}</p>
+      </div>
+      <button
+        type="button"
+        class="finance-action"
+        (click)="requestBillingDismiss()"
+        [disabled]="billing()?.busy()"
+      >
+        Cerrar
+      </button>
+    </header>
+    <div class="collections-dialog-body">
+      @if (discardOpen()) {
+        <div class="finance-panel mb-3">
+          <p #discardMessage tabindex="-1">
+            Hay cambios sin guardar. ¿Quieres salir sin guardarlos?
+          </p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button type="button" class="finance-action" (click)="keepEditing()">
+              Seguir editando
+            </button>
+            <button type="button" class="finance-action finance-primary" (click)="closeBilling()">
+              Salir sin guardar
+            </button>
+          </div>
+        </div>
+      }
+      @if (selectedMembership.hasValue()) {
+        @let current = selectedMembership.value().current;
+        <dl class="collections-rate mb-3">
+          <dt class="text-muted">Tarifa mensual vigente</dt>
+          <dd class="font-semibold">
+            @if (current && current.amount !== null) {
+              {{ current.amount | cop }}
+              @if (current.planName) {
+                <span class="font-normal text-muted"> · {{ current.planName }}</span>
+              }
+            } @else {
+              {{ membershipLabels.unconfigured }}
+            }
+          </dd>
+        </dl>
+      } @else if (selectedMembership.error()) {
+        <p class="mb-3 text-muted" role="status">No pudimos consultar la tarifa vigente.</p>
+      }
+      <div [inert]="discardOpen()">
+        <app-athlete-billing
+          [athleteId]="athlete.athleteId"
+          [athleteName]="athlete.name"
+          [initialPeriod]="period()"
+          [embedded]="true"
+          (updated)="collection.reload()"
+        />
+      </div>
+    </div>
+  }
+</dialog>
+
+@if (paymentOpen()) {
+  <app-payment-dialog [initialPeriod]="period()" (closed)="closePayment($event)" />
+}

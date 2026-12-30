@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
+import { spanishProblem } from '../shared/spanish';
 
 export interface Rate {
   effectiveFrom: string;
@@ -100,7 +101,7 @@ export class FinancesApi {
     return base + '/athletes/' + encodeURIComponent(athleteId) + '/membership';
   }
 
-  private write<T>(method: 'POST' | 'PUT', url: string, body: object): Observable<T> {
+  write<T>(method: 'POST' | 'PUT', url: string, body: object): Observable<T> {
     return this.http
       .get<{ token: string }>('/api/auth/csrf')
       .pipe(
@@ -114,18 +115,9 @@ export class FinancesApi {
 export function financeError(error: unknown, fallback: string): string {
   if (!(error instanceof HttpErrorResponse)) return fallback;
   if (error.status === 401 || error.status === 403) {
-    return 'Your session is no longer authorized. Sign in again.';
+    return 'Tu sesión terminó. Inicia sesión de nuevo.';
   }
-  const problem: unknown = error.error;
-  if (typeof problem !== 'object' || problem === null) return fallback;
-  if ('errors' in problem && typeof problem.errors === 'object' && problem.errors !== null) {
-    const messages = Object.values(problem.errors)
-      .flatMap((value: unknown) => (Array.isArray(value) ? value : []))
-      .filter((value: unknown): value is string => typeof value === 'string');
-    if (messages.length) return messages.join(' ');
-  }
-  if ('detail' in problem && typeof problem.detail === 'string') return problem.detail;
-  return fallback;
+  return spanishProblem(error.error, fallback);
 }
 
 export function rateOn(rates: Rate[], date: string): Rate | undefined {

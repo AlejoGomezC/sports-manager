@@ -1,0 +1,220 @@
+﻿.collections-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-compact);
+  border-block-end: 1px solid var(--app-edge);
+  padding-block-end: var(--app-space-compact);
+}
+
+.collections-month {
+  flex: 0 1 12rem;
+}
+
+.collections-actions {
+  position: relative;
+  align-self: end;
+  margin-inline-start: auto;
+}
+
+.collections-actions summary,
+.collections-details {
+  min-block-size: var(--app-touch-target);
+  padding: var(--app-space-compact);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.collections-details {
+  inline-size: fit-content;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.collections-actions-menu {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  inline-size: min(19rem, calc(100vw - 2 * var(--app-shell-inset)));
+}
+
+.collections-summary {
+  display: grid;
+  gap: var(--app-space-group);
+}
+
+.collections-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--app-space-group);
+}
+
+.collections-metrics dt {
+  color: var(--app-muted);
+}
+
+.collections-metrics dd {
+  font-size: clamp(1.05rem, 2vw, 1.45rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.collections-progress {
+  display: grid;
+  gap: var(--app-space-compact);
+  border-block-start: 1px solid var(--app-edge);
+  padding-block-start: var(--app-space-compact);
+}
+
+.collections-progress progress {
+  appearance: none;
+  inline-size: 100%;
+  block-size: 0.5rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--app-radius-control);
+  background: var(--app-panel-inset);
+  accent-color: var(--app-success);
+}
+
+.collections-progress progress::-webkit-progress-bar {
+  border-radius: inherit;
+  background: var(--app-panel-inset);
+}
+
+.collections-progress progress::-webkit-progress-value {
+  border-radius: inherit;
+  background: var(--app-success);
+}
+
+.collections-progress progress::-moz-progress-bar {
+  border-radius: inherit;
+  background: var(--app-success);
+}
+
+.collections-filters {
+  display: grid;
+  gap: var(--app-space-compact);
+  margin-block: var(--app-space-compact);
+}
+
+.collections-directory {
+  border-block-start: 1px solid var(--app-edge);
+}
+
+.collections-directory li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-inline-size: 0;
+  column-gap: var(--app-space-group);
+  padding-block-start: var(--app-space-compact);
+  border-block-end: 1px solid var(--app-edge);
+}
+
+.collections-person {
+  min-inline-size: 0;
+}
+
+.collections-obligation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--app-space-compact);
+}
+
+.collections-status {
+  color: var(--app-muted);
+  font-weight: 600;
+}
+
+.collections-status[data-status='paid'] {
+  color: var(--app-success);
+}
+
+.collections-status[data-status='pending'] {
+  color: var(--app-warning);
+}
+
+.collections-status[data-status='overdue'] {
+  color: var(--app-error);
+}
+
+.collections-status[data-status='suspended'] {
+  color: var(--app-info);
+}
+
+.collections-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  inline-size: min(44rem, 100%);
+  max-inline-size: 100%;
+  max-block-size: min(48rem, calc(100dvb - 2 * var(--app-shell-inset)));
+  border: 1px solid var(--app-edge);
+  border-radius: var(--app-radius-overlay);
+  background: var(--app-surface);
+  color: var(--app-foreground);
+  box-shadow: var(--app-shadow-overlay);
+  overscroll-behavior: contain;
+}
+
+.collections-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.collections-dialog::backdrop {
+  background: color-mix(in srgb, var(--app-ambient) 40%, rgb(0 0 0 / 42%));
+}
+
+.collections-dialog-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--app-space-compact);
+  padding: var(--app-panel-padding);
+  border-block-end: 1px solid var(--app-edge);
+}
+
+.collections-dialog-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--app-panel-padding);
+}
+
+.collections-rate {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--app-space-compact) var(--app-space-group);
+}
+
+@media (max-width: 36rem) {
+  .collections-dialog {
+    inset: 0;
+    margin: 0;
+    inline-size: 100%;
+    block-size: 100dvb;
+    max-block-size: none;
+    border-radius: 0;
+  }
+}
+
+@media (min-width: 44rem) {
+  .collections-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .collections-filters {
+    grid-template-columns: minmax(12rem, 2fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .collections-directory li {
+    grid-template-columns: minmax(0, 1fr) minmax(11rem, 1fr) auto;
+    padding-block: 0.2rem;
+  }
+}
